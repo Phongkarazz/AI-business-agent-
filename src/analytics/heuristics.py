@@ -2186,13 +2186,13 @@ def generate_categorized_starter_prompts(
     if not tables and not schema_context:
         if lang == "en":
             return {
-                "📊 Explore": [
-                    {"icon": "🔍", "title": "Database Overview", "prompt": "Show overview of all tables in the database", "desc": "Explore database structure"}
+                "Explore": [
+                    {"icon": _svg_icon("search", "#94A3B8"), "title": "Database Overview", "prompt": "Show overview of all tables in the database", "desc": "Explore database structure"}
                 ]
             }
         return {
-            "📊 Khám phá": [
-                {"icon": "🔍", "title": "Tổng Quan Cơ Sở Dữ Liệu", "prompt": "Hiển thị tổng quan các bảng trong cơ sở dữ liệu", "desc": "Khám phá cấu trúc bảng"}
+            "Khám phá": [
+                {"icon": _svg_icon("search", "#94A3B8"), "title": "Tổng Quan Cơ Sở Dữ Liệu", "prompt": "Hiển thị tổng quan các bảng trong cơ sở dữ liệu", "desc": "Khám phá cấu trúc bảng"}
             ]
         }
 
@@ -2229,14 +2229,14 @@ def generate_starter_prompts(
     while len(cards) < 4:
         if lang == "en":
             cards.append({
-                "icon": "🔍",
+                "icon": _svg_icon("search", "#94A3B8"),
                 "title": "Database Overview",
                 "prompt": "Count total records across all tables in the database",
                 "desc": "Holistic overview of current dataset"
             })
         else:
             cards.append({
-                "icon": "🔍",
+                "icon": _svg_icon("search", "#94A3B8"),
                 "title": "Tổng Quan CSDL",
                 "prompt": "Thống kê tổng số lượng bản ghi trên tất cả các bảng",
                 "desc": "Tổng hợp bức tranh toàn cảnh về dữ liệu hiện tại"

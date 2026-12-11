@@ -86,6 +86,7 @@ def _render_diagnostic_kpi_card(
 ):
     """Render thẻ KPI chẩn đoán hiệu suất động theo chuẩn Enterprise Dark-Mode (Phương án 1):
     viền nhấn & ánh nhẹ phân màu theo nhóm chỉ số, huy hiệu delta & thanh chuẩn mang ngữ nghĩa."""
+    import html as _html
     import re
     resolved_class = color_class or card_class or "kpi-card-cyan"
     resolved_val = value_html or val_html or ""
@@ -100,10 +101,23 @@ def _render_diagnostic_kpi_card(
         arrow = "▲ " if delta_dir == "up" and not delta_str.startswith(("▲", "▼")) else ("▼ " if delta_dir == "down" and not delta_str.startswith(("▲", "▼")) else "")
         extracted_delta = f"{arrow}{delta_str}"
 
+    plain_val_text = _html.unescape(re.sub(r"<[^>]+>", "", str(resolved_val or ""))).strip()
+    plain_len = len(plain_val_text)
+    if plain_len <= 13:
+        val_size_cls = "kpi-val kpi-val-lg"
+    elif plain_len <= 22:
+        val_size_cls = "kpi-val kpi-val-md"
+    else:
+        val_size_cls = "kpi-val kpi-val-sm"
+
     if not resolved_val.strip().startswith("<span"):
         resolved_val = f"<span>{resolved_val}</span>"
 
     clean_bench_lbl = re.sub(r"^[\s🎯]+", "", str(bench_label or "")).strip()
+    safe_attr_title = _html.escape(re.sub(r"<[^>]+>", "", str(title or "")), quote=True)
+    safe_attr_val = _html.escape(plain_val_text, quote=True)
+    safe_attr_sub = _html.escape(re.sub(r"<[^>]+>", "", str(sub_text or "")), quote=True)
+    safe_attr_bench = _html.escape(clean_bench_lbl, quote=True)
 
     fill_w = min(100.0, max(8.0, float(bench_pct)))
     norm_status = str(status_level or "").strip().lower()
@@ -161,18 +175,18 @@ def _render_diagnostic_kpi_card(
 
     st.markdown(f"""
     <div class="{resolved_class}" style="{extra_style}">
-        <div class="kpi-title" title="{title}">
+        <div class="kpi-title" title="{safe_attr_title}">
             <span class="kpi-accent-dot"></span>
             <span class="kpi-title-text">{title}</span>
         </div>
-        <div class="kpi-val">{resolved_val}</div>
+        <div class="{val_size_cls}" title="{safe_attr_val}">{resolved_val}</div>
         <div class="kpi-sub">
             {delta_badge_html}
-            <span class="kpi-sub-text" title="{sub_text}">{sub_text}</span>
+            <span class="kpi-sub-text" title="{safe_attr_sub}">{sub_text}</span>
         </div>
         <div class="kpi-bench-wrap">
             <div class="kpi-bench-header">
-                <span class="kpi-bench-lbl" title="{clean_bench_lbl}">{clean_bench_lbl}</span>
+                <span class="kpi-bench-lbl" title="{safe_attr_bench}">{clean_bench_lbl}</span>
                 <span class="kpi-bench-pct" style="color: {pct_color};"><b>{bench_pct:.1f}%</b></span>
             </div>
             <div class="kpi-bench-track">
@@ -224,6 +238,13 @@ _DASH_LABEL_MAP = {
     "ma_hd": ("Mã hóa đơn", "Invoice ID"),
     "ma_don": ("Mã đơn", "Order ID"),
     "ma_phieu": ("Mã phiếu", "Voucher ID"),
+    "ti_le_quy_doi": ("Tỷ lệ quy đổi", "Conversion Ratio"),
+    "ty_le_quy_doi": ("Tỷ lệ quy đổi", "Conversion Ratio"),
+    "so_luong_san_pham": ("Số lượng sản phẩm", "Product Quantity"),
+    "ten_san_pham": ("Tên sản phẩm", "Product Name"),
+    "ngay_dat": ("Ngày đặt hàng", "Order Date"),
+    "donhang_chitiet": ("Đơn hàng chi tiết", "Order Details"),
+    "danhsachquydoi": ("Danh sách quy đổi", "Conversion Table"),
 }
 
 
@@ -252,6 +273,18 @@ def _humanize_dashboard_label(raw_name: str, is_en: bool = False) -> str:
         return formatted or s
     except Exception:
         return s.replace("_", " ").strip().title()
+
+
+def _format_total_kpi_title(metric_label: str, is_en: bool = False) -> str:
+    """Build an uppercase TOTAL/TỔNG KPI title without duplicating an existing prefix."""
+    import unicodedata as _ud
+    clean = _ud.normalize("NFC", str(metric_label or "").strip())
+    if not clean:
+        return "TOTAL" if is_en else "TỔNG"
+    up = clean.upper()
+    if is_en:
+        return up if (up == "TOTAL" or up.startswith("TOTAL ")) else f"TOTAL {up}"
+    return up if (up == "TỔNG" or up.startswith("TỔNG ")) else f"TỔNG {up}"
 
 
 def _build_dashboard_deep_dive_prompt(layer_id: str, data: Dict[str, Any], anomalies: list, is_en: bool) -> str:
@@ -484,7 +517,12 @@ def render_crm_dashboard():
         @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
 
         /* Main Dashboard Background & Vietnamese-Safe Typography */
-        .block-container {
+        .block-container,
+        [data-testid="stMainBlockContainer"] {
+            max-width: 1280px !important;
+            width: 100% !important;
+            padding-left: 1.75rem !important;
+            padding-right: 1.75rem !important;
             padding-top: 1.5rem !important;
             padding-bottom: 2.5rem !important;
         }
@@ -500,20 +538,54 @@ def render_crm_dashboard():
             -webkit-font-smoothing: antialiased;
         }
         
-        /* Enterprise Dark-Mode SaaS Metric KPI Cards (Option 1: Calm Base + Colored Top Accent & Semantic Signals) */
+        /* Equal-height stretching for multi-column KPI rows + responsive 2x2 wrap on narrower viewports */
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) {
+            align-items: stretch !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) > div[data-testid="stColumn"] {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) > div[data-testid="stColumn"] > div,
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stVerticalBlockBorderWrapper"],
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stVerticalBlockBorderWrapper"] > div,
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stVerticalBlock"],
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stLayoutWrapper"],
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stElementContainer"],
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stMarkdown"],
+        div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) div[data-testid="stMarkdownContainer"] {
+            display: flex !important;
+            flex-direction: column !important;
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            width: 100% !important;
+        }
+        @media (max-width: 1100px) {
+            div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) {
+                flex-wrap: wrap !important;
+            }
+            div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) > div[data-testid="stColumn"] {
+                flex: 1 1 calc(50% - 12px) !important;
+                min-width: calc(50% - 12px) !important;
+            }
+        }
+
+        /* Enterprise Dark-Mode SaaS Metric KPI Cards (Full Visibility — Zero Truncation) */
         .kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber {
             background: #11141C !important;
             border-radius: 12px !important;
             padding: 14px 16px !important;
             color: #F8FAFC !important;
             border: 1px solid rgba(255, 255, 255, 0.10) !important;
-            height: auto !important;
-            min-height: 142px !important;
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            min-height: 168px !important;
             box-sizing: border-box !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: space-between !important;
+            justify-content: flex-start !important;
+            gap: 4px !important;
             transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
         }
         .kpi-card-cyan {
@@ -633,20 +705,33 @@ def render_crm_dashboard():
             text-shadow: none !important;
         }
         .kpi-val {
-            font-size: clamp(1.24rem, 1.48vw, 1.55rem) !important;
+            font-size: clamp(1.20rem, 1.44vw, 1.50rem);
             font-weight: 700 !important;
             color: #F8FAFC !important;
             letter-spacing: -0.02em;
             font-variant-numeric: tabular-nums;
-            line-height: 1.18 !important;
+            line-height: 1.24 !important;
             margin: 3px 0 !important;
             text-shadow: none !important;
-            white-space: nowrap !important;
+            white-space: normal !important;
             overflow: visible !important;
-            display: flex !important;
-            align-items: baseline !important;
-            gap: 6px;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            display: block !important;
+            width: 100% !important;
             flex-shrink: 0 !important;
+        }
+        .kpi-val-lg {
+            font-size: clamp(1.24rem, 1.45vw, 1.50rem) !important;
+        }
+        .kpi-val-md {
+            font-size: clamp(1.04rem, 1.20vw, 1.22rem) !important;
+            letter-spacing: -0.015em;
+        }
+        .kpi-val-sm {
+            font-size: clamp(0.92rem, 1.04vw, 1.06rem) !important;
+            letter-spacing: -0.01em;
+            line-height: 1.3 !important;
         }
         .kpi-delta-tag {
             font-size: 0.68rem !important;
@@ -657,8 +742,11 @@ def render_crm_dashboard():
             color: #CBD5E1;
             border: 1px solid rgba(255, 255, 255, 0.12);
             font-variant-numeric: tabular-nums;
-            white-space: nowrap !important;
-            flex-shrink: 0 !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+            max-width: 100% !important;
+            line-height: 1.3 !important;
+            display: inline-block !important;
             text-shadow: none !important;
         }
         .kpi-delta-up {
@@ -698,13 +786,14 @@ def render_crm_dashboard():
         }
         .kpi-bench-wrap {
             width: 100% !important;
-            margin-top: 5px !important;
+            margin-top: auto !important;
+            padding-top: 6px !important;
             flex-shrink: 0 !important;
         }
         .kpi-bench-header {
             display: flex !important;
             justify-content: space-between !important;
-            align-items: center !important;
+            align-items: flex-end !important;
             gap: 6px !important;
             font-size: 0.69rem !important;
             font-weight: 500 !important;
@@ -713,9 +802,11 @@ def render_crm_dashboard():
             width: 100% !important;
         }
         .kpi-bench-lbl {
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            word-break: break-word !important;
+            line-height: 1.25 !important;
             min-width: 0 !important;
             flex: 1 1 0% !important;
             display: block !important;
@@ -751,17 +842,20 @@ def render_crm_dashboard():
             color: #94A3B8 !important;
             display: flex !important;
             align-items: center !important;
-            gap: 5px !important;
-            flex-wrap: nowrap !important;
+            column-gap: 6px !important;
+            row-gap: 4px !important;
+            flex-wrap: wrap !important;
             width: 100% !important;
             flex-shrink: 0 !important;
             margin: 2px 0 !important;
         }
         .kpi-sub-text {
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            min-width: 0 !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            word-break: break-word !important;
+            line-height: 1.35 !important;
+            min-width: 105px !important;
             flex: 1 1 auto !important;
             color: #94A3B8 !important;
             font-weight: 500 !important;
@@ -1977,26 +2071,26 @@ def _render_crm_legacy_view(engine):
     col_kpi1, col_kpi2, col_kpi3, col_wave = st.columns([1.3, 1.3, 1.4, 2.0])
     with col_kpi1:
         st.markdown(f"""
-        <div class="kpi-card-purple">
-            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Avg First Reply Time</div>
-            <div style="font-size: 1.85rem; font-weight: 850;">{kpis['reply_hours']}h {kpis['reply_mins']}m</div>
-            <div style="font-size: 0.75rem; opacity: 0.85;">⚡ SLA < 32h</div>
+        <div class="kpi-card-purple" style="justify-content: space-between;">
+            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; word-break: break-word;">Avg First Reply Time</div>
+            <div style="font-size: clamp(1.3rem, 1.6vw, 1.65rem); font-weight: 800; line-height: 1.25; word-break: break-word;">{kpis['reply_hours']}h {kpis['reply_mins']}m</div>
+            <div style="font-size: 0.75rem; opacity: 0.85; word-break: break-word;">SLA &lt; 32h</div>
         </div>
         """, unsafe_allow_html=True)
     with col_kpi2:
         st.markdown(f"""
-        <div class="kpi-card-cyan">
-            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Avg Full Resolve Time</div>
-            <div style="font-size: 1.85rem; font-weight: 850;">{kpis['resolve_hours']}h {kpis['resolve_mins']}m</div>
-            <div style="font-size: 0.75rem; opacity: 0.85;">🎯 {'Solve Ratio:' if is_en else 'Tỷ lệ:'} {round(kpis['solved_tickets']*100/max(1, kpis['total_tickets']), 1)}%</div>
+        <div class="kpi-card-cyan" style="justify-content: space-between;">
+            <div style="font-size: 0.78rem; font-weight: 600; text-transform: uppercase; word-break: break-word;">Avg Full Resolve Time</div>
+            <div style="font-size: clamp(1.3rem, 1.6vw, 1.65rem); font-weight: 800; line-height: 1.25; word-break: break-word;">{kpis['resolve_hours']}h {kpis['resolve_mins']}m</div>
+            <div style="font-size: 0.75rem; opacity: 0.85; word-break: break-word;">{'Solve Ratio:' if is_en else 'Tỷ lệ:'} {round(kpis['solved_tickets']*100/max(1, kpis['total_tickets']), 1)}%</div>
         </div>
         """, unsafe_allow_html=True)
     with col_kpi3:
         st.markdown(f"""
-        <div class="kpi-card-emerald">
-            <div style="font-size: 0.76rem; font-weight: 600; text-transform: uppercase;">Total Tickets</div>
-            <div style="font-size: 1.85rem; font-weight: 850;">{kpis['total_tickets']:,}</div>
-            <div style="font-size: 0.75rem; opacity: 0.85;">✉️ Solved: {kpis['solved_tickets']:,}</div>
+        <div class="kpi-card-emerald" style="justify-content: space-between;">
+            <div style="font-size: 0.76rem; font-weight: 600; text-transform: uppercase; word-break: break-word;">Total Tickets</div>
+            <div style="font-size: clamp(1.3rem, 1.6vw, 1.65rem); font-weight: 800; line-height: 1.25; word-break: break-word;">{kpis['total_tickets']:,}</div>
+            <div style="font-size: 0.75rem; opacity: 0.85; word-break: break-word;">Solved: {kpis['solved_tickets']:,}</div>
         </div>
         """, unsafe_allow_html=True)
     with col_wave:
@@ -3210,7 +3304,7 @@ def _render_generic_layer_overview(engine, schema_meta: dict):
             avg_txt = _format_generic_metric_val(data.get("avg_val", 0.0), unit_style)
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-cyan",
-                title=f"TOTAL {main_num_lbl.upper()}" if is_en else f"TỔNG {main_num_lbl.upper()}",
+                title=_format_total_kpi_title(main_num_lbl, is_en=is_en),
                 val_html=_format_generic_metric_val(data.get("sum_val", 0.0), unit_style),
                 badge_text=main_tbl_lbl,
                 sub_text=f"Avg/row: {avg_txt}" if is_en else f"TB/dòng: {avg_txt}",
@@ -3263,7 +3357,7 @@ def _render_generic_layer_overview(engine, schema_meta: dict):
             avg_qty = data.get("total_qty", 0.0) / max(1, filtered_recs)
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-purple",
-                title=f"TOTAL {qty_lbl.upper()}" if is_en else f"TỔNG {qty_lbl.upper()}",
+                title=_format_total_kpi_title(qty_lbl, is_en=is_en),
                 val_html=_format_generic_metric_val(data.get("total_qty", 0.0), "count"),
                 badge_text="Volume" if is_en else "Sản lượng",
                 sub_text=f"Avg: {avg_qty:,.1f}/row" if is_en else f"TB: {avg_qty:,.1f}/giao dịch",
@@ -3278,7 +3372,7 @@ def _render_generic_layer_overview(engine, schema_meta: dict):
         elif sec_num_col:
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-purple",
-                title=f"TOTAL {sec_num_lbl.upper()}" if is_en else f"TỔNG {sec_num_lbl.upper()}",
+                title=_format_total_kpi_title(sec_num_lbl, is_en=is_en),
                 val_html=_format_generic_metric_val(data.get("sec_sum_val", 0.0), sec_unit_style),
                 badge_text="Secondary KPI",
                 sub_text=f"Table: {main_tbl_lbl}" if is_en else f"Bảng: {main_tbl_lbl}",
@@ -3308,14 +3402,15 @@ def _render_generic_layer_overview(engine, schema_meta: dict):
 
     with col_k3:
         if top_item_name:
-            short_name = top_item_name if len(top_item_name) <= 18 else f"{top_item_name[:16]}…"
+            import html as _html_ov
+            full_top_name = _html_ov.escape(str(top_item_name))
             denom = data.get("sum_val", 0.0) if (main_num_col and data.get("sum_val", 0.0) > 0) else max(1, int(data["cat_dist_df"]["Count"].sum()) if not data["cat_dist_df"].empty else 1)
             share_pct = round(top_item_val / denom * 100.0, 1) if denom > 0 else 0.0
             val_fmt = _format_generic_metric_val(top_item_val, unit_style if main_num_col else "count")
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-emerald",
                 title=f"TOP {main_cat_lbl.upper()}" if (is_en and main_cat_lbl) else (f"DẪN ĐẦU ({main_cat_lbl.upper()})" if main_cat_lbl else "NHÓM DẪN ĐẦU"),
-                val_html=short_name,
+                val_html=full_top_name,
                 badge_text="Top Driver" if is_en else "Đứng đầu",
                 sub_text=f"{val_fmt} ({data.get('top_item_cnt', 0):,} dòng)",
                 bench_label="Share of Total" if is_en else "Tỷ trọng đóng góp",
@@ -3656,7 +3751,7 @@ def _render_generic_layer_table(engine, table_name: str, schema_meta: dict):
         if num_col:
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-purple",
-                title=f"TOTAL {num_col_lbl.upper()}" if is_en else f"TỔNG {num_col_lbl.upper()}",
+                title=_format_total_kpi_title(num_col_lbl, is_en=is_en),
                 val_html=_format_generic_metric_val(data.get("sum_val", 0.0), unit_style),
                 badge_text="Metric Sum",
                 sub_text=f"Avg: {_format_generic_metric_val(data.get('avg_val', 0.0), unit_style)}",
@@ -3685,13 +3780,14 @@ def _render_generic_layer_table(engine, table_name: str, schema_meta: dict):
             )
     with tk3:
         if not cat_df.empty:
+            import html as _html_tbl
             top_c_name = str(cat_df["Category"].iloc[0])
-            top_c_short = top_c_name if len(top_c_name) <= 18 else f"{top_c_name[:16]}…"
+            top_c_full = _html_tbl.escape(top_c_name)
             top_c_val = float(cat_df["MetricSum"].iloc[0]) if ("MetricSum" in cat_df.columns and num_col) else float(cat_df["Count"].iloc[0])
             _render_diagnostic_kpi_card(
                 card_class="kpi-card-emerald",
                 title=f"TOP ({cat_col_lbl or 'GROUP'})" if is_en else f"DẪN ĐẦU ({(cat_col_lbl or 'NHÓM').upper()})",
-                val_html=top_c_short,
+                val_html=top_c_full,
                 badge_text="Leader" if is_en else "Dẫn đầu",
                 sub_text=_format_generic_metric_val(top_c_val, unit_style if num_col else "count"),
                 bench_label="Category Focus" if is_en else "Tâm điểm bảng",

@@ -43,7 +43,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "hero_badge_demo": "Chế Độ Trải Nghiệm Demo",
         "hero_title": "VERAXUS",
         "hero_input_placeholder": "Hỏi Veraxus... (vd: Doanh số theo quý, lương bình quân theo phòng ban)",
-        "hero_btn_analyze": "Phân tích ➔",
+        "hero_btn_analyze": "Phân tích →",
         "hero_pill_security": "Bảo mật On-Premise 100%",
         "hero_pill_realtime": "Kết nối Real-Time CSDL",
         "hero_pill_instant": "Phân tích tức thì <0.5s",
@@ -55,7 +55,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "starter_tab_trends": "Xu hướng & Thời gian",
         "starter_tab_ranking": "Xếp hạng & Phân khúc",
         "starter_tab_perf": "Hiệu suất & Cơ cấu",
-        "starter_btn_explore": "Khám phá ➔",
+        "starter_btn_explore": "Khám phá →",
 
         # --- Sidebar ---
         "sidebar_connected_engine": "CSDL Doanh Nghiệp • Local Engine",
@@ -111,7 +111,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_index_optimized": "⚡ Tối ưu Index",
 
         # --- Settings & Onboarding ---
-        "settings_modal_title": "⚙️ CẤU HÌNH HỆ THỐNG & KẾT NỐI",
+        "settings_modal_title": "CẤU HÌNH HỆ THỐNG & KẾT NỐI",
         "settings_tab_db": "Kết Nối CSDL",
         "settings_tab_ai": "Cấu Hình AI Engine",
         "settings_tab_advanced": "Tùy Chọn Nâng Cao",
@@ -235,15 +235,15 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "sidebar_btn_northwind_dashboard": "Dashboard Northwind",
 
         # --- Saved Query Templates ---
-        "evo_dash_title": "📚 Mẫu truy vấn đã lưu",
+        "evo_dash_title": "Mẫu truy vấn đã lưu",
         "evo_dash_subtitle": "Quản lý các mẫu câu hỏi chuẩn hóa và phản hồi người dùng để Veraxus trả lời sát nghiệp vụ hơn",
         "evo_kpi_score": "Chất lượng trung bình",
         "evo_kpi_samples": "Số mẫu truy vấn đã lưu",
         "evo_kpi_autofix": "Tỷ lệ sửa lỗi thành công",
         "evo_kpi_latency": "Thời gian phản hồi",
-        "evo_tab_overview": "📈 Tổng quan",
-        "evo_tab_knowledge": "📚 Mẫu truy vấn đã lưu",
-        "evo_tab_eval_logs": "📋 Lịch sử đánh giá",
+        "evo_tab_overview": "Tổng quan",
+        "evo_tab_knowledge": "Mẫu truy vấn đã lưu",
+        "evo_tab_eval_logs": "Lịch sử đánh giá",
     },
 
     "en": {
@@ -279,7 +279,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "hero_badge_demo": "Demo Experience Mode",
         "hero_title": "VERAXUS",
         "hero_input_placeholder": "Ask Veraxus... (e.g., Quarterly sales by team, avg salary by department)",
-        "hero_btn_analyze": "Analyze ➔",
+        "hero_btn_analyze": "Analyze →",
         "hero_pill_security": "100% On-Premise Security",
         "hero_pill_realtime": "Real-Time DB Connection",
         "hero_pill_instant": "Instant Analytics <0.5s",
@@ -291,7 +291,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "starter_tab_trends": "Trends & Time",
         "starter_tab_ranking": "Ranking & Segmentation",
         "starter_tab_perf": "Performance & Structure",
-        "starter_btn_explore": "Explore ➔",
+        "starter_btn_explore": "Explore →",
 
         # --- Sidebar ---
         "sidebar_connected_engine": "Enterprise DB • Local Engine",
@@ -347,7 +347,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_index_optimized": "⚡ Index Optimized",
 
         # --- Settings & Onboarding ---
-        "settings_modal_title": "⚙️ SYSTEM CONFIGURATION & CONNECTION",
+        "settings_modal_title": "SYSTEM CONFIGURATION & CONNECTION",
         "settings_tab_db": "Database Connection",
         "settings_tab_ai": "AI Engine Setup",
         "settings_tab_advanced": "Advanced Options",
@@ -471,15 +471,15 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "sidebar_btn_northwind_dashboard": "Northwind Dashboard",
 
         # --- Saved Query Templates ---
-        "evo_dash_title": "📚 Saved Query Templates",
+        "evo_dash_title": "Saved Query Templates",
         "evo_dash_subtitle": "Manage verified query templates and user feedback to align Veraxus with your business rules",
         "evo_kpi_score": "Average Quality",
         "evo_kpi_samples": "Saved Query Templates",
         "evo_kpi_autofix": "Fix Success Rate",
         "evo_kpi_latency": "Response Latency",
-        "evo_tab_overview": "📈 Overview",
-        "evo_tab_knowledge": "📚 Saved Templates",
-        "evo_tab_eval_logs": "📋 Feedback History",
+        "evo_tab_overview": "Overview",
+        "evo_tab_knowledge": "Saved Templates",
+        "evo_tab_eval_logs": "Feedback History",
     }
 }
 

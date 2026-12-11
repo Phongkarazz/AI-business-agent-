@@ -661,12 +661,14 @@ def build_horizontal_bar_chart(
             gridcolor="rgba(255,255,255,0.08)",
             showline=False,
             zeroline=False,
+            automargin=True,
             tickfont=dict(color="#CBD5E1", size=10, family="Inter")
         ),
         yaxis=dict(
             showgrid=False,
             showline=False,
             zeroline=False,
+            automargin=True,
             tickfont=dict(color="#FFFFFF", size=11, family="Inter", weight=800)
         )
     )

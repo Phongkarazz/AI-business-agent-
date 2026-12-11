@@ -48,7 +48,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
 
     Quy tắc UX theo yêu cầu người dùng:
     - Nút micro nằm ngay bên trong mép phải của thanh tìm kiếm (không nằm rời rạc ở cột riêng).
-    - Khi ô tìm kiếm rỗng: hiển thị icon micro 🎙️ trực quan.
+    - Khi ô tìm kiếm rỗng: hiển thị biểu tượng micro SVG tối giản.
     - Khi người dùng gõ bất kỳ ký tự nào vào ô: nút micro TỰ ĐỘNG BIẾN MẤT ngay lập tức.
     - Khi người dùng xóa hết chữ: nút micro TỰ ĐỘNG XUẤT HIỆN trở lại.
     - Khi nói xong: tự động điền câu hỏi vào ô tìm kiếm và ẩn micro để người dùng sẵn sàng gửi.
@@ -106,14 +106,14 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                     user-select: none !important;
                 }
                 .integrated-hero-mic-btn:hover {
-                    background: #F1F5F9 !important;
-                    color: #2563EB !important;
-                    border-color: #CBD5E1 !important;
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    color: #F8FAFC !important;
+                    border-color: rgba(255, 255, 255, 0.14) !important;
                 }
                 .integrated-hero-mic-btn.recording {
-                    background: #FEF2F2 !important;
-                    color: #DC2626 !important;
-                    border-color: #F87171 !important;
+                    background: rgba(239, 68, 68, 0.14) !important;
+                    color: #EF4444 !important;
+                    border-color: rgba(239, 68, 68, 0.4) !important;
                     animation: micWavePulse 1.2s infinite ease-in-out !important;
                 }
                 .integrated-chat-mic-btn {
@@ -124,7 +124,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                     display: inline-flex !important;
                     align-items: center !important;
                     justify-content: center !important;
-                    font-size: 18px !important;
+                    font-size: 16px !important;
                     padding: 6px !important;
                     margin-right: 4px !important;
                     border-radius: 6px !important;
@@ -132,18 +132,21 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                     outline: none !important;
                 }
                 .integrated-chat-mic-btn:hover {
-                    background: #F1F5F9 !important;
-                    color: #2563EB !important;
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    color: #F8FAFC !important;
                 }
                 .integrated-chat-mic-btn.recording {
-                    background: #FEF2F2 !important;
-                    color: #DC2626 !important;
+                    background: rgba(239, 68, 68, 0.14) !important;
+                    color: #EF4444 !important;
                     border-radius: 50% !important;
                     animation: micWavePulse 1.2s infinite ease-in-out !important;
                 }
             `;
             parentDoc.head.appendChild(style);
         }
+
+        const MIC_SVG_IDLE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+        const MIC_DOT_REC = '<span style="width:9px;height:9px;border-radius:50%;background:#EF4444;display:inline-block;"></span>';
 
         let globalRecognition = null;
         let isListening = false;
@@ -173,7 +176,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                 globalRecognition.onstart = function() {
                     isListening = true;
                     micBtn.classList.add('recording');
-                    micBtn.innerHTML = '🔴';
+                    micBtn.innerHTML = MIC_DOT_REC;
                     micBtn.title = 'Đang lắng nghe tiếng Việt... Bấm để dừng';
                     micBtn.style.display = 'inline-flex';
                 };
@@ -222,7 +225,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
         function stopButtonUI(micBtn, targetInput) {
             if (!micBtn) return;
             micBtn.classList.remove('recording');
-            micBtn.innerHTML = '🎙️';
+            micBtn.innerHTML = MIC_SVG_IDLE;
             micBtn.title = 'Nói câu hỏi bằng Tiếng Việt (Voice Input)';
 
             if (targetInput) {
@@ -251,7 +254,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                 micBtn.id = 'integratedHeroMicBtn';
                 micBtn.type = 'button';
                 micBtn.className = 'integrated-hero-mic-btn';
-                micBtn.innerHTML = '🎙️';
+                micBtn.innerHTML = MIC_SVG_IDLE;
                 micBtn.title = 'Nói câu hỏi bằng Tiếng Việt (Voice Input)';
 
                 micBtn.onclick = function(e) {
@@ -297,7 +300,7 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                 chatMicBtn.id = 'integratedChatMicBtn';
                 chatMicBtn.type = 'button';
                 chatMicBtn.className = 'integrated-chat-mic-btn';
-                chatMicBtn.innerHTML = '🎙️';
+                chatMicBtn.innerHTML = MIC_SVG_IDLE;
                 chatMicBtn.title = 'Nói câu hỏi bằng Tiếng Việt (Voice Input)';
 
                 chatMicBtn.onclick = function(e) {
@@ -899,25 +902,6 @@ def _render_executive_kpi_cards_impl(df: pd.DataFrame, is_en: bool = False, user
             top_sal_val = float(top_row[sal_cols[0]]) if sal_cols else 0.0
             avg_sort_val = float(pd.to_numeric(df[sort_col], errors="coerce").mean() or 0.0)
 
-            st.markdown(
-                """<style>
-                [data-testid="stMetricValue"] {
-                    font-size: 1.18rem !important;
-                    white-space: normal !important;
-                    word-break: break-word !important;
-                    line-height: 1.25 !important;
-                }
-                [data-testid="stMetricLabel"] {
-                    font-size: 0.82rem !important;
-                    white-space: normal !important;
-                }
-                [data-testid="stMetricDelta"] > div {
-                    font-size: 0.78rem !important;
-                    white-space: normal !important;
-                }
-                </style>""",
-                unsafe_allow_html=True
-            )
             c1, c2, c3, c4 = st.columns(4)
             with c1:
                 metric_label = "Phân Tán Cao Nhất" if is_stddev_q else "Biến Động Cao Nhất"
@@ -3192,16 +3176,6 @@ def _render_executive_kpi_cards_impl(df: pd.DataFrame, is_en: bool = False, user
             delta_high = f"Quỹ: ${g_high['tot_payroll']/1e9:.2f}B • {g_high['tot_hc']:,} ng" if g_high['tot_payroll'] > 1e6 else (f"{g_high['tot_hc']:,} nhân sự" if hc_col else f"{g_high['count']} phòng ban")
             delta_low = f"Quỹ: ${g_low['tot_payroll']/1e9:.2f}B • {g_low['tot_hc']:,} ng" if g_low['tot_payroll'] > 1e6 else (f"{g_low['tot_hc']:,} nhân sự" if hc_col else f"{g_low['count']} phòng ban")
 
-            st.markdown(
-                """<style>
-                [data-testid="stMetricDelta"] > div {
-                    font-size: 0.82rem !important;
-                    white-space: normal !important;
-                    word-break: break-word !important;
-                }
-                </style>""",
-                unsafe_allow_html=True
-            )
             c1, c2, c3, c4 = st.columns(4)
             with c1:
                 st.metric(
@@ -5735,7 +5709,7 @@ def _render_executive_kpi_cards_impl(df: pd.DataFrame, is_en: bool = False, user
                             st.metric(min_title, min_label, delta=min_delta_val)
                         else:
                             peak_title = "🏆 " + ("Đội lớn nhất" if (is_hc_measure and any(k in str(label_cols[0] if label_cols else "").lower() for k in ["team", "đội"])) else ("Đỉnh cao nhất" if not is_en else "Peak Record"))
-                            clean_peak_label = peak_label.replace("Representative", "Rep.").replace("Coordinator", "Coord.") if (len(peak_label) > 16 and not is_en) else peak_label
+                            clean_peak_label = peak_label
                             pct_cols_for_peak = [c for c in df.columns if any(k in str(c).lower() for k in ["pct", "percent", "tỷ lệ", "tỉ lệ", "contribution", "tỷ trọng"])]
                             if pct_cols_for_peak and max_idx in df.index and not _is_pct_measure:
                                 try:

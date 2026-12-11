@@ -17,6 +17,7 @@ from src.database.schema import (
 from src.database.query_runner import sanitize_error
 from src.llm.client import get_llm_client, normalize_model_for_openrouter
 from src.i18n import t, get_current_language, render_language_switcher_button
+from src.ui.branding import render_veraxus_logo_svg
 
 
 def perform_connection(
@@ -101,7 +102,7 @@ def perform_connection(
         return False, err_display
 
 
-@st.dialog("👁️ Khám Phá Cấu Trúc & Dữ Liệu Mẫu", width="large")
+@st.dialog("Cấu trúc & Dữ liệu mẫu", width="large")
 def show_table_preview_dialog(engine, tables: list[str], default_table: str = None):
     """Hộp thoại Modal toàn màn hình hiển thị cấu trúc schema và 10 dòng dữ liệu mẫu trực quan."""
     if not tables:
@@ -125,7 +126,7 @@ def show_table_preview_dialog(engine, tables: list[str], default_table: str = No
     cols_info = get_table_columns_info(engine, selected_t)
 
     # 1. Hiển thị cấu trúc cột
-    with st.expander(f"📋 Cấu trúc Schema bảng `{selected_t}` ({len(cols_info)} cột)", expanded=False):
+    with st.expander(f"Cấu trúc bảng `{selected_t}` ({len(cols_info)} cột)", expanded=False):
         import pandas as pd
         col_rows = []
         for idx, c in enumerate(cols_info):
@@ -133,7 +134,7 @@ def show_table_preview_dialog(engine, tables: list[str], default_table: str = No
                 "STT": idx + 1,
                 "Tên Cột": c["name"],
                 "Kiểu Dữ Liệu": str(c["type"]),
-                "Khóa / Ràng buộc": "🔑 Khóa Chính" if c.get("pk") else ("Bắt buộc (NOT NULL)" if not c.get("nullable") else "NULL")
+                "Khóa / Ràng buộc": "Khóa chính" if c.get("pk") else ("Bắt buộc (NOT NULL)" if not c.get("nullable") else "NULL")
             })
         if col_rows:
             st.dataframe(pd.DataFrame(col_rows), hide_index=True, use_container_width=True)
@@ -141,7 +142,7 @@ def show_table_preview_dialog(engine, tables: list[str], default_table: str = No
     # 2. Hiển thị 10 dòng mẫu
     sample_df = get_table_sample_df(engine, selected_t, limit=10)
     if not sample_df.empty:
-        st.markdown(f"**👁️ 10 dòng dữ liệu mẫu bảng `{selected_t}`:**")
+        st.markdown(f"**10 dòng dữ liệu mẫu bảng `{selected_t}`:**")
         display_sample_df = sample_df.copy()
         for col in display_sample_df.columns:
             if col.lower() == "team":
@@ -152,7 +153,7 @@ def show_table_preview_dialog(engine, tables: list[str], default_table: str = No
         with c_dl:
             csv_data = sample_df.to_csv(index=False).encode("utf-8")
             st.download_button(
-                label=f"📥 Tải mẫu `{selected_t}.csv`",
+                label=f"Tải mẫu `{selected_t}.csv`",
                 data=csv_data,
                 file_name=f"{selected_t}_sample.csv",
                 mime="text/csv",
@@ -199,8 +200,19 @@ def render_main_sidebar():
                 padding: 6px 10px !important;
                 border-radius: 8px !important;
                 font-weight: 600 !important;
-                font-size: 0.84rem !important;
+                font-size: 0.83rem !important;
                 box-shadow: none !important;
+            }
+            section[data-testid="stSidebar"] [data-testid="stHorizontalBlock"] .stButton > button {
+                padding: 6px 6px !important;
+                white-space: nowrap !important;
+            }
+            section[data-testid="stSidebar"] [data-testid="stHorizontalBlock"] .stButton > button p,
+            section[data-testid="stSidebar"] [data-testid="stHorizontalBlock"] .stButton > button div {
+                font-size: 0.81rem !important;
+                white-space: nowrap !important;
+                word-break: normal !important;
+                overflow-wrap: normal !important;
             }
             [data-testid="stSidebar"] .stButton > button[kind="primary"] {
                 background: #2563EB !important;
@@ -233,49 +245,18 @@ def render_main_sidebar():
         # --- PHẦN 1: TOP BRANDING & PRIMARY NAVIGATION ---
         is_en = (get_current_language() == "en")
 
-        st.markdown(textwrap.dedent(f"""
-        <div style="padding: 2px 4px 10px 4px;">
-            <div style="font-size: 1.2rem; font-weight: 800; color: #F8FAFC; display: flex; align-items: center; gap: 9px;">
-                <svg width="24" height="24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
-                    <defs>
-                        <linearGradient id="sbFacetLeftFront" x1="20%" y1="10%" x2="50%" y2="90%">
-                            <stop offset="0%" stop-color="#38BDF8"/>
-                            <stop offset="60%" stop-color="#0068FF"/>
-                            <stop offset="100%" stop-color="#0047BA"/>
-                        </linearGradient>
-                        <linearGradient id="sbFacetLeftTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#BAE6FD"/>
-                            <stop offset="100%" stop-color="#38BDF8"/>
-                        </linearGradient>
-                        <linearGradient id="sbFacetRightFront" x1="80%" y1="10%" x2="50%" y2="90%">
-                            <stop offset="0%" stop-color="#00A3FF"/>
-                            <stop offset="50%" stop-color="#0052CC"/>
-                            <stop offset="100%" stop-color="#02388A"/>
-                        </linearGradient>
-                        <linearGradient id="sbFacetRightTop" x1="100%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#E0F2FE"/>
-                            <stop offset="100%" stop-color="#7DD3FC"/>
-                        </linearGradient>
-                        <linearGradient id="sbFacetCenterGlow" x1="50%" y1="40%" x2="50%" y2="92%">
-                            <stop offset="0%" stop-color="#67E8F9"/>
-                            <stop offset="100%" stop-color="#0068FF"/>
-                        </linearGradient>
-                    </defs>
-                    <polygon points="18,22 36,12 50,88 34,74" fill="url(#sbFacetLeftFront)"/>
-                    <polygon points="18,22 36,12 48,22 30,32" fill="url(#sbFacetLeftTop)"/>
-                    <polygon points="82,22 64,12 50,88 66,74" fill="url(#sbFacetRightFront)"/>
-                    <polygon points="82,22 64,12 52,22 70,32" fill="url(#sbFacetRightTop)"/>
-                    <polygon points="30,32 48,22 50,54 38,58" fill="#0052CC"/>
-                    <polygon points="70,32 52,22 50,54 62,58" fill="#003D99"/>
-                    <polygon points="38,58 50,54 62,58 50,88" fill="url(#sbFacetCenterGlow)"/>
-                </svg>
-                <span style="color: #F8FAFC !important; letter-spacing: -0.02em; font-weight: 800;">VERAXUS</span>
-            </div>
-        </div>
-        """).strip(), unsafe_allow_html=True)
+        sb_logo = render_veraxus_logo_svg(size=24, prefix="sb")
+        st.markdown(
+            f'<div style="padding: 2px 4px 10px 4px;">'
+            f'<div style="font-size: 1.2rem; font-weight: 800; color: #F8FAFC; display: flex; align-items: center; gap: 9px;">'
+            f"{sb_logo}"
+            f'<span style="color: #F8FAFC !important; letter-spacing: -0.02em; font-weight: 800;">VERAXUS</span>'
+            f"</div></div>",
+            unsafe_allow_html=True,
+        )
 
         # Action Buttons: New Chat & Settings
-        c_top1, c_top2 = st.columns(2)
+        c_top1, c_top2 = st.columns([1.08, 0.92], gap="small")
         with c_top1:
             if st.button(t("sidebar_btn_new_chat"), type="primary", use_container_width=True, key="sidebar_btn_new_chat", help="Start a new conversation" if is_en else "Bắt đầu một phiên hội thoại mới"):
                 st.session_state["history"] = []

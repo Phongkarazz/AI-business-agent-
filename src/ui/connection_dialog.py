@@ -16,26 +16,26 @@ def render_auto_connect_failed_view(error_msg: str):
     col_l, col_center, col_r = st.columns([1, 2, 1])
 
     with col_center:
-        st.markdown("### ⚠️ Không thể tự động kết nối Database")
+        st.markdown("### Không thể tự động kết nối cơ sở dữ liệu")
         st.warning(f"**Chi tiết:** {error_msg}")
-        st.caption("Nguyên nhân có thể do Database Cloud đang cold-start, sai thông tin đăng nhập hoặc kết nối mạng không ổn định.")
+        st.caption("Nguyên nhân có thể do cơ sở dữ liệu từ xa đang khởi động, sai thông tin đăng nhập hoặc kết nối mạng không ổn định.")
 
         st.markdown("###")
         c1, c2 = st.columns(2)
         with c1:
-            if st.button("🔄 Thử kết nối lại", type="primary", use_container_width=True):
+            if st.button("Thử kết nối lại", type="primary", use_container_width=True):
                 st.session_state["_auto_connect_attempted"] = False
                 st.session_state["_auto_connect_error"] = None
                 st.rerun()
 
         with c2:
-            if st.button("⚙️ Mở Cấu hình để chỉnh sửa", use_container_width=True):
+            if st.button("Mở Cài đặt", use_container_width=True):
                 st.session_state["view_mode"] = "settings"
                 st.session_state["_auto_connect_error"] = None
                 st.rerun()
 
 
-@st.dialog("🔌 Đang thiết lập kết nối...", width="medium")
+@st.dialog("Đang thiết lập kết nối", width="medium")
 def show_connecting_dialog(
     use_demo: bool,
     db_host: str,
@@ -60,9 +60,9 @@ def show_connecting_dialog(
     progress_bar = st.progress(20, text="Khởi tạo AI Client...")
 
     # Nút hủy kết nối
-    if st.button("❌ Hủy kết nối", use_container_width=True):
+    if st.button("Hủy kết nối", use_container_width=True):
         st.session_state["_connecting_in_progress"] = False
-        st.warning("⚠️ Đã hủy quá trình kết nối.")
+        st.warning("Đã hủy quá trình kết nối.")
         st.rerun()
 
     try:
@@ -147,12 +147,12 @@ def show_connecting_dialog(
         if on_success_callback:
             on_success_callback(final_model_name)
 
-        st.toast(f"✅ Kết nối thành công! (AI: {effective_provider} — {final_model_name})", icon="🚀")
+        st.toast(f"Đã kết nối {effective_provider} ({final_model_name})")
         st.rerun()
 
     except Exception as e:
         st.session_state["connected"] = False
         st.session_state["_connecting_in_progress"] = False
         err_display = sanitize_error(str(e), db_pass)
-        status_placeholder.error(f"❌ Kết nối thất bại: {err_display}")
-        st.caption("Hãy kiểm tra lại thông tin Host, User, Password hoặc đổi sang SQLite Demo.")
+        status_placeholder.error(f"Kết nối thất bại: {err_display}")
+        st.caption("Vui lòng kiểm tra lại thông tin kết nối hoặc chọn dữ liệu mẫu SQLite.")

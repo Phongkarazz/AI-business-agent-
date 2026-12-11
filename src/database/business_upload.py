@@ -154,7 +154,7 @@ def describe_database_target(
     """Return a user-friendly label for the selected database connection target."""
     ws_dir = (custom_workspace_dir or "").strip()
     if ws_dir:
-        return f"DataMate Workspace ({pathlib.Path(ws_dir).name})"
+        return f"Dữ liệu doanh nghiệp ({pathlib.Path(ws_dir).name})"
     if use_demo:
         demo_type = "yen_sao" if "yen" in (db_name or "").lower() else "chocolate"
         return "SQLite Yến Sào Demo" if demo_type == "yen_sao" else "SQLite In-Memory Demo"

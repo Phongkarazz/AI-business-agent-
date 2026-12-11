@@ -1,7 +1,7 @@
 """
-Veraxus for SQL - Streamlit Application Entry Point.
-Featuring standalone Onboarding, interactive Explorer Sidebar, direct History Inspection,
-Smart Starter Cards (1-Click), and Follow-up Question Suggestions.
+Veraxus — Business Analytics Assistant Entry Point.
+Featuring standalone Onboarding & Settings, interactive Table Explorer Sidebar,
+direct History Inspection, Schema-Grounded Starter Cards, and Follow-up Suggestions.
 """
 
 import pathlib
@@ -9,13 +9,14 @@ import re
 import sys
 import textwrap
 import streamlit as st
+from src.ui.branding import render_veraxus_logo_svg
 
 # ---------------------------------------------------------
 # 1. Cấu hình Trang Streamlit (BẮT BUỘC là lệnh Streamlit đầu tiên)
 # ---------------------------------------------------------
 st.set_page_config(
-    page_title="Veraxus - Enterprise Intelligence",
-    page_icon="💎",
+    page_title="Veraxus — Trợ lý Phân tích Dữ liệu",
+    page_icon=render_veraxus_logo_svg(size=64, prefix="fav"),
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -32,6 +33,7 @@ import src.database.crm_queries
 import src.database.business_upload
 import src.analytics.heuristics
 import src.analytics.anomaly
+import src.ui.branding
 import src.ui.components
 import src.ui.sidebar
 import src.ui.crm_dashboard
@@ -109,6 +111,7 @@ _HOT_RELOAD_ORDER = (
     "src.llm.evaluator",
     "src.llm.agent",
     "src.llm",
+    "src.ui.branding",
     "src.ui.state",
     "src.ui.components",
     "src.ui.connection_dialog",
@@ -178,9 +181,9 @@ if st.session_state.get("_cache_build_id") != _EFFECTIVE_BUILD_ID:
                     h["explanation"] = "Tôi là Veraxus — AI Data Analyst & Trợ lý Dữ liệu Kinh doanh. Tôi có thể hỗ trợ bạn truy vấn tự động, vẽ biểu đồ và phân tích chuyên sâu các số liệu từ cơ sở dữ liệu doanh nghiệp!"
                 else:
                     h["explanation"] = (
-                        "💡 **Thông báo từ Trợ lý:** Câu hỏi của bạn nằm ngoài phạm vi cơ sở dữ liệu doanh nghiệp hiện tại. "
+                        "**Thông báo từ Trợ lý:** Câu hỏi của bạn nằm ngoài phạm vi cơ sở dữ liệu doanh nghiệp hiện tại. "
                         "Tôi là Trợ lý Dữ liệu Kinh doanh, chuyên hỗ trợ phân tích các thông tin về bán hàng, sản phẩm, nhân sự, đơn hàng và khách hàng.\n\n"
-                        "👉 Bạn có thể thử các câu hỏi về doanh số, sản phẩm hoặc thị trường để tôi hỗ trợ nhé!"
+                        "Bạn có thể thử các câu hỏi về doanh số, sản phẩm hoặc thị trường để tôi hỗ trợ nhé!"
                     )
             cleaned_history.append(h)
         st.session_state["history"] = cleaned_history
@@ -298,7 +301,35 @@ st.markdown("""
         margin-right: auto !important;
     }
     
-    /* Thẻ Chỉ số Điều hành (Executive KPI Cards) - Flat Neutral Surface & Tabular Nums */
+    /* Thẻ Chỉ số Điều hành (Executive KPI Cards) - Flat Neutral Surface, Full Visibility & Equal Row Height */
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) {
+        align-items: stretch !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) > div[data-testid="stColumn"] {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) > div[data-testid="stColumn"] > div,
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) div[data-testid="stVerticalBlockBorderWrapper"],
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) div[data-testid="stVerticalBlockBorderWrapper"] > div,
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) div[data-testid="stVerticalBlock"],
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) div[data-testid="stLayoutWrapper"],
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) div[data-testid="stElementContainer"] {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        width: 100% !important;
+    }
+    @media (max-width: 960px) {
+        div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) {
+            flex-wrap: wrap !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) > div[data-testid="stColumn"] {
+            flex: 1 1 calc(50% - 12px) !important;
+            min-width: calc(50% - 12px) !important;
+        }
+    }
     div[data-testid="stMetric"] {
         background-color: #11141C !important;
         border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -307,7 +338,13 @@ st.markdown("""
         box-shadow: none !important;
         transition: border-color 0.15s ease, background-color 0.15s ease;
         min-width: 0 !important;
-        overflow: hidden !important;
+        height: 100% !important;
+        box-sizing: border-box !important;
+        overflow: visible !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
     }
     div[data-testid="stMetric"]:hover {
         border-color: rgba(255, 255, 255, 0.16) !important;
@@ -315,50 +352,62 @@ st.markdown("""
         box-shadow: none !important;
     }
     div[data-testid="stMetricLabel"] {
-        font-size: clamp(0.7rem, 0.88vw, 0.74rem) !important;
+        font-size: clamp(0.72rem, 0.88vw, 0.78rem) !important;
         font-weight: 600 !important;
         color: #94A3B8 !important;
         letter-spacing: 0.01em;
-        margin-bottom: 4px;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        margin-bottom: 2px;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
     }
     div[data-testid="stMetricLabel"] > div,
     div[data-testid="stMetricLabel"] p {
-        font-size: clamp(0.7rem, 0.88vw, 0.74rem) !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        line-height: 1.3 !important;
+        font-size: clamp(0.72rem, 0.88vw, 0.78rem) !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.32 !important;
         color: #94A3B8 !important;
     }
     div[data-testid="stMetricValue"] {
-        font-size: clamp(1.15rem, 1.4vw, 1.35rem) !important;
+        font-size: clamp(1.06rem, 1.28vw, 1.28rem) !important;
         font-weight: 700 !important;
         color: #F8FAFC !important;
         letter-spacing: -0.01em;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        line-height: 1.25 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.28 !important;
     }
     div[data-testid="stMetricValue"] > div {
         font-size: inherit !important;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
         color: #F8FAFC !important;
     }
-    div[data-testid="stMetricDelta"] {
-        font-size: 0.78rem !important;
+    div[data-testid="stMetricDelta"],
+    div[data-testid="stMetricDelta"] > div {
+        font-size: 0.76rem !important;
         font-weight: 600 !important;
         font-variant-numeric: tabular-nums;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.35 !important;
     }
     [data-testid="stDataFrame"] {
         font-variant-numeric: tabular-nums;
@@ -525,9 +574,10 @@ st.markdown("""
         line-height: 1.35;
         margin: 4px 0 2px 0;
         letter-spacing: -0.015em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
+        overflow: visible;
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
     .health-card-sub {
         font-size: 0.78rem;
@@ -817,8 +867,8 @@ if (
             if effective_provider == "Gemini (Google)" and "deepseek" in target_model.lower():
                 target_model = "gemini-3.7-flash"
 
-            mode_label = "DataMate Workspace" if has_custom_ws else ("SQLite Demo" if use_demo else "MySQL")
-            with st.spinner(f"⚡ Đang tự động kết nối lại {effective_provider} & {mode_label}..."):
+            mode_label = "Dữ liệu doanh nghiệp" if has_custom_ws else ("SQLite Demo" if use_demo else "MySQL")
+            with st.spinner(f"Đang tự động kết nối lại {effective_provider} & {mode_label}..."):
                 success, detail = perform_connection(
                     use_demo=use_demo,
                     db_host=db_host if is_mysql_mode else "",
@@ -837,7 +887,7 @@ if (
                 )
                 if success:
                     st.session_state["view_mode"] = "chat"
-                    st.toast(f"⚡ Đã tự động kết nối {effective_provider} & {mode_label}!", icon="⚡")
+                    st.toast(f"Đã tự động kết nối {effective_provider} ({mode_label})")
                     st.rerun()
                 else:
                     st.session_state["_auto_connect_error"] = detail
@@ -849,7 +899,7 @@ if (
 # ---------------------------------------------------------
 # Nếu chưa kết nối, kết nối thất bại hoặc người dùng đang ở Cài đặt: Hiển thị ngay màn hình Onboarding / Settings để chỉnh sửa
 if not st.session_state.get("connected") or st.session_state.get("view_mode") == "settings":
-    with st.container():
+    with st.container(key="vx_view_settings"):
         render_onboarding()
 
 # Nếu đã kết nối: Hiển thị Sidebar & Màn hình Chat Phân tích chính
@@ -876,7 +926,7 @@ else:
             import re
             m = re.search(r"Thời gian khảo sát:\s*([^\n]+)", q_strip)
             t_str = f" ({m.group(1).strip()})" if m else ""
-            return f"🏛️ **Yêu cầu Lập Kế Hoạch & Soạn Thảo Nghị Quyết Chiến Lược Ban Điều Hành{t_str}**"
+            return f"**Yêu cầu Lập Kế Hoạch & Soạn Thảo Nghị Quyết Chiến Lược Ban Điều Hành{t_str}**"
         return query
 
     history = st.session_state.get("history", [])
@@ -1084,9 +1134,9 @@ else:
             col_focus1, col_focus2 = st.columns([5, 1])
             with col_focus1:
                 disp_title = _format_user_chat_display(turn['query'])
-                st.info(f"📌 **Đang xem câu hỏi số {focused_turn_idx + 1}**: *\"{disp_title}\"*")
+                st.info(f"**Đang xem câu hỏi số {focused_turn_idx + 1}**: *\"{disp_title}\"*")
             with col_focus2:
-                if st.button("🌐 Xem tất cả", use_container_width=True, key="btn_exit_focus_top", type="secondary", help="Quay lại xem toàn bộ đoạn hội thoại"):
+                if st.button("Xem tất cả", use_container_width=True, key="btn_exit_focus_top", type="secondary", help="Quay lại xem toàn bộ đoạn hội thoại"):
                     st.session_state["focused_turn_idx"] = None
                     st.rerun()
 
@@ -1095,8 +1145,8 @@ else:
                 try:
                     render_result(turn, turn_id=f"focused_{focused_turn_idx}")
                 except Exception as e:
-                    st.error(f"⚠️ Có lỗi nhỏ khi hiển thị kết quả lượt này: {e}")
-                    if st.button("🔄 Tải lại lượt này", key=f"retry_focus_{focused_turn_idx}"):
+                    st.error(f"Có lỗi khi hiển thị kết quả lượt này: {e}")
+                    if st.button("Tải lại lượt này", key=f"retry_focus_{focused_turn_idx}"):
                         st.rerun()
     elif history:
         # Hiển thị toàn bộ lịch sử hội thoại
@@ -1106,8 +1156,8 @@ else:
                 try:
                     render_result(turn, turn_id=f"hist{i}")
                 except Exception as e:
-                    st.error(f"⚠️ Có lỗi nhỏ khi hiển thị kết quả lượt này: {e}")
-                    if st.button("🔄 Tải lại lượt này", key=f"retry_hist_{i}"):
+                    st.error(f"Có lỗi khi hiển thị kết quả lượt này: {e}")
+                    if st.button("Tải lại lượt này", key=f"retry_hist_{i}"):
                         st.rerun()
 
     # 4.3 Màn hình Khám phá Dữ liệu Chuẩn Thi đấu (Perplexity / CPO Standard)
@@ -1179,49 +1229,16 @@ else:
             </style>
             """, unsafe_allow_html=True)
 
-            # Hero Header - Chữ Veraxus & Logo Kim Cương Chính Giữa Khung Hình (Chuẩn Claude / Gemini)
-            st.markdown(textwrap.dedent(f"""
-            <div class="hero-container">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 4px 0;">
-                    <svg width="42" height="42" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
-                        <defs>
-                            <linearGradient id="heroFacetLeftFront" x1="20%" y1="10%" x2="50%" y2="90%">
-                                <stop offset="0%" stop-color="#38BDF8"/>
-                                <stop offset="60%" stop-color="#0068FF"/>
-                                <stop offset="100%" stop-color="#0047BA"/>
-                            </linearGradient>
-                            <linearGradient id="heroFacetLeftTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#BAE6FD"/>
-                                <stop offset="100%" stop-color="#38BDF8"/>
-                            </linearGradient>
-                            <linearGradient id="heroFacetRightFront" x1="80%" y1="10%" x2="50%" y2="90%">
-                                <stop offset="0%" stop-color="#00A3FF"/>
-                                <stop offset="50%" stop-color="#0052CC"/>
-                                <stop offset="100%" stop-color="#02388A"/>
-                            </linearGradient>
-                            <linearGradient id="heroFacetRightTop" x1="100%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#E0F2FE"/>
-                                <stop offset="100%" stop-color="#7DD3FC"/>
-                            </linearGradient>
-                            <linearGradient id="heroFacetCenterGlow" x1="50%" y1="40%" x2="50%" y2="92%">
-                                <stop offset="0%" stop-color="#67E8F9"/>
-                                <stop offset="100%" stop-color="#0068FF"/>
-                            </linearGradient>
-                        </defs>
-                        <polygon points="18,22 36,12 50,88 34,74" fill="url(#heroFacetLeftFront)"/>
-                        <polygon points="18,22 36,12 48,22 30,32" fill="url(#heroFacetLeftTop)"/>
-                        <polygon points="82,22 64,12 50,88 66,74" fill="url(#heroFacetRightFront)"/>
-                        <polygon points="82,22 64,12 52,22 70,32" fill="url(#heroFacetRightTop)"/>
-                        <polygon points="30,32 48,22 50,54 38,58" fill="#0052CC"/>
-                        <polygon points="70,32 52,22 50,54 62,58" fill="#003D99"/>
-                        <polygon points="38,58 50,54 62,58 50,88" fill="url(#heroFacetCenterGlow)"/>
-                    </svg>
-                    <div class="hero-title" style="margin-bottom: 0;">
-                        {t("hero_title")}
-                    </div>
-                </div>
-            </div>
-            """).strip(), unsafe_allow_html=True)
+            # Hero Header - Chữ Veraxus & Logo Kim Cương Chính Giữa Khung Hình
+            hero_logo_svg = render_veraxus_logo_svg(size=42, prefix="hero")
+            st.markdown(
+                f'<div class="hero-container">'
+                f'<div style="display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 4px 0;">'
+                f"{hero_logo_svg}"
+                f'<div class="hero-title" style="margin-bottom: 0;">{t("hero_title")}</div>'
+                f"</div></div>",
+                unsafe_allow_html=True,
+            )
 
             # Trục tương tác chính: Thanh Button Đặt Câu Hỏi Chuẩn Claude & Gemini
             with st.form(key="center_hero_search_form", clear_on_submit=True, border=False):

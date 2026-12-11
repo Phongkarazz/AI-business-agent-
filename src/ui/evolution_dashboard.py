@@ -40,7 +40,7 @@ def render_evolution_dashboard():
         if st.button(t("back_to_chat"), use_container_width=True, type="secondary", key="btn_evo_back_chat"):
             st.session_state["view_mode"] = "chat"
             st.rerun()
-        settings_back_lbl = "⚙️ Back to Settings" if is_en else "⚙️ Về Thiết lập"
+        settings_back_lbl = "← Back to Settings" if is_en else "← Về Thiết lập"
         if st.button(settings_back_lbl, use_container_width=True, type="secondary", key="btn_evo_back_settings"):
             st.session_state["view_mode"] = "settings"
             st.rerun()
@@ -60,12 +60,12 @@ def render_evolution_dashboard():
         )
     with c2:
         st.metric(
-            label="👍 " + ("Positive Feedback" if is_en else "Phản hồi hài lòng"),
+            label="Positive Feedback" if is_en else "Phản hồi hài lòng",
             value=str(positive_fb),
         )
     with c3:
         st.metric(
-            label="👎 " + ("Needs Correction" if is_en else "Phản hồi cần sửa"),
+            label="Needs Correction" if is_en else "Phản hồi cần sửa",
             value=str(total_disliked),
         )
 
@@ -73,42 +73,42 @@ def render_evolution_dashboard():
 
     # 3. Practical User Tabs
     tab_memory, tab_add, tab_logs = st.tabs([
-        "📚 Saved Templates" if is_en else "📚 Mẫu truy vấn đã lưu",
-        "➕ Add Template" if is_en else "➕ Thêm mẫu mới",
-        "📋 Feedback History" if is_en else "📋 Lịch sử đánh giá",
+        "Saved Templates" if is_en else "Mẫu truy vấn đã lưu",
+        "Add Template" if is_en else "Thêm mẫu mới",
+        "Feedback History" if is_en else "Lịch sử đánh giá",
     ])
 
     with tab_memory:
-        st.markdown("### 📚 " + ("Verified Query Templates" if is_en else "Danh sách mẫu truy vấn đã lưu"))
+        st.markdown("### " + ("Verified Query Templates" if is_en else "Danh sách mẫu truy vấn đã lưu"))
         recent_cases = metrics.get("recent_cases", [])
         if recent_cases:
             for idx, item in enumerate(recent_cases, 1):
-                case_title = f"🔹 **#{item['id']}**: *\"{item['user_query']}\"* (`{item['domain']}`)"
+                case_title = f"**#{item['id']}** — *\"{item['user_query']}\"* (`{item['domain']}`)"
                 with st.expander(case_title, expanded=(idx <= 2)):
                     c_det, c_del = st.columns([5, 1])
                     with c_det:
                         intent_lbl = "**Business Notes:**" if is_en else "**Ghi chú nghiệp vụ:**"
                         st.markdown(f"{intent_lbl} {item.get('intent_explanation') or '-'}")
                     with c_del:
-                        del_btn_label = "🗑️ Delete" if is_en else "🗑️ Xóa"
+                        del_btn_label = "Delete" if is_en else "Xóa"
                         del_btn_help = "Remove this saved template" if is_en else "Xóa mẫu truy vấn này"
-                        if st.button(del_btn_label, key=f"btn_del_case_{item['id']}", help=del_btn_help):
+                        if st.button(del_btn_label, key=f"btn_del_case_{item['id']}", type="secondary", help=del_btn_help):
                             from src.llm.dynamic_memory import delete_learned_case
                             delete_learned_case(item["id"])
-                            st.toast(f"Deleted #{item['id']}" if is_en else f"Đã xóa mẫu #{item['id']}", icon="🗑️")
+                            st.toast(f"Deleted #{item['id']}" if is_en else f"Đã xóa mẫu #{item['id']}")
                             st.rerun()
                     st.code(item["sql_query"], language="sql")
                     time_lbl = "Saved at:" if is_en else "Thời gian:"
                     st.caption(f"{time_lbl} `{item.get('created_at', '')}`")
         else:
             st.info(
-                "No saved templates yet. Rate an answer 👍 or adjust SQL from the ⋯ menu in Chat to save a reusable template!"
+                "No saved templates yet. Approve an answer or adjust SQL from the options menu in Chat to save a reusable template."
                 if is_en else
-                "Chưa có mẫu truy vấn nào được lưu. Bạn có thể bấm 👍 hoặc chỉnh sửa SQL trong menu ⋯ ở màn hình Chat để lưu mẫu chuẩn!"
+                "Chưa có mẫu truy vấn nào được lưu. Bạn có thể đánh giá hài lòng hoặc chỉnh sửa SQL ở màn hình Chat để lưu mẫu chuẩn."
             )
 
     with tab_add:
-        st.markdown("### ➕ " + ("Add a Reusable Query Template" if is_en else "Thêm mẫu truy vấn chuẩn cho doanh nghiệp"))
+        st.markdown("### " + ("Add a Reusable Query Template" if is_en else "Thêm mẫu truy vấn chuẩn cho doanh nghiệp"))
         with st.form("form_add_manual_knowledge"):
             q_label = "Business Question:" if is_en else "Câu hỏi nghiệp vụ:"
             q_ph = "e.g. Monthly revenue by sales channel..." if is_en else "Ví dụ: Doanh thu theo từng kênh bán trong tháng 10/2026..."
@@ -127,7 +127,7 @@ def render_evolution_dashboard():
             sql_label = "Reference SQL Query:" if is_en else "Câu lệnh SQL chuẩn:"
             in_sql = st.text_area(sql_label, placeholder="SELECT ...", height=120)
 
-            save_btn_label = "💾 Save Template" if is_en else "💾 Lưu mẫu truy vấn"
+            save_btn_label = "Save Template" if is_en else "Lưu mẫu truy vấn"
             btn_save = st.form_submit_button(save_btn_label, type="primary", use_container_width=True)
 
             if btn_save:
@@ -139,17 +139,17 @@ def render_evolution_dashboard():
                         domain=in_domain,
                         source="manual_template"
                     )
-                    st.success(f"✅ Saved template #{new_id}!" if is_en else f"✅ Đã lưu mẫu truy vấn #{new_id}!")
+                    st.success(f"Saved template #{new_id}." if is_en else f"Đã lưu mẫu truy vấn #{new_id}.")
                     st.rerun()
                 else:
                     st.error("Please enter both the question and SQL query." if is_en else "Vui lòng nhập đầy đủ câu hỏi và câu lệnh SQL chuẩn.")
 
     with tab_logs:
-        st.markdown("### 📋 " + ("User Feedback & Edit History" if is_en else "Lịch sử đánh giá & chỉnh sửa"))
+        st.markdown("### " + ("User Feedback & Edit History" if is_en else "Lịch sử đánh giá & chỉnh sửa"))
         if recent_logs:
             for l in recent_logs:
-                evt_type = l.get("event_type", "")
-                icon = "👍" if "UP" in str(evt_type).upper() else ("👎" if "DOWN" in str(evt_type).upper() else "📝")
-                st.markdown(f"{icon} **[{l.get('timestamp', '')}]** — *{l.get('query_sample', '')}*: {l.get('detail', '')}")
+                evt_type = str(l.get("event_type", "")).upper()
+                badge = "[Approved]" if "UP" in evt_type else ("[Flagged]" if "DOWN" in evt_type else "[Saved]")
+                st.markdown(f"`{badge}` **[{l.get('timestamp', '')}]** — *{l.get('query_sample', '')}*: {l.get('detail', '')}")
         else:
             st.info("No feedback history recorded yet." if is_en else "Chưa có lịch sử đánh giá nào.")
