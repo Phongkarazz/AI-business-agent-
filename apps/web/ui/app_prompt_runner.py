@@ -306,6 +306,16 @@ def execute_prompt_turn(
                     asked_queries=_asked_queries,
                 )
             st.session_state["history"].append(result)
+            try:
+                from server.database.session_store import append_turn, create_session
+                _sid = st.session_state.get("session_id")
+                _src = str(st.session_state.get("db_name") or "demo_chocolate")
+                if not _sid:
+                    _sid = create_session(source=_src)["session_id"]
+                    st.session_state["session_id"] = _sid
+                append_turn(_sid, result, source=_src)
+            except Exception:
+                pass
             st.chat_message("user").write(format_user_display(prompt_to_run))
             with st.chat_message("assistant"):
                 render_result(result, turn_id=f"cache_{len(st.session_state['history']) - 1}")
@@ -345,6 +355,16 @@ def execute_prompt_turn(
                     st.session_state.setdefault("query_cache", {})[cache_key] = result
 
             st.session_state["history"].append(result)
+            try:
+                from server.database.session_store import append_turn, create_session
+                _sid = st.session_state.get("session_id")
+                _src = str(st.session_state.get("db_name") or "demo_chocolate")
+                if not _sid:
+                    _sid = create_session(source=_src)["session_id"]
+                    st.session_state["session_id"] = _sid
+                append_turn(_sid, result, source=_src)
+            except Exception:
+                pass
 
         # Turn-1 fix: when skipping full-page st.rerun(), mount chat_input once if it wasn't mounted yet
         if not has_active_conversation and view_mode == "chat":

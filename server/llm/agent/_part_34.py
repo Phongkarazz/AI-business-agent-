@@ -139,7 +139,11 @@ def _sp_run_agent_s2(*, _maybe_abstain_response=None, _return_unanswerable=None,
     if status_callback:
         status_callback("🔍 [Schema Linking & Metadata RAG] Phân tích ngữ nghĩa Metadata, đồ thị Foreign Keys & Tinh gọn Sub-Schema...")
 
-    linked_schema_meta = link_schema_for_query(user_query, schema_context)
+    from server.llm.query_state import extract_query_state, rewrite_followup_query
+    _eff_link_q, _ = rewrite_followup_query(
+        user_query, extract_query_state((kwargs or {}).get("chat_history")), lang=lang
+    )
+    linked_schema_meta = link_schema_for_query(_eff_link_q, schema_context)
     result["agent_trace"]["schema_linking"] = {
         "selected_tables": linked_schema_meta.get("selected_tables", []),
         "pruned_tables": linked_schema_meta.get("pruned_tables", []),

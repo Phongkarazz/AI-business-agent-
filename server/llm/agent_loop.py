@@ -26,6 +26,7 @@ from server.llm.agent_prompts import (
     chunk_text as _chunk_text,
 )
 from server.llm.history import build_openai_history_messages
+from server.llm.query_state import extract_query_state, rewrite_followup_query
 from server.llm.streaming import call_llm_stream
 from server.llm.tools import AgentToolbox, OPENAI_TOOLS_SCHEMA
 
@@ -60,10 +61,16 @@ def _run_native_tool_loop(
     chat_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[Dict[str, Any]]:
     sys_prompt = _SYSTEM_PROMPT_EN if lang == "en" else _SYSTEM_PROMPT_VI
+    eff_q, state_block = rewrite_followup_query(user_query, extract_query_state(chat_history), lang=lang)
+    cur_user_text = (
+        f"{state_block}\n\nDialect: {toolbox.dialect}\nQuestion: {eff_q}"
+        if state_block
+        else f"Dialect: {toolbox.dialect}\nQuestion: {eff_q}"
+    )
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": sys_prompt},
         *build_openai_history_messages(chat_history),
-        {"role": "user", "content": f"Dialect: {toolbox.dialect}\nQuestion: {user_query}"},
+        {"role": "user", "content": cur_user_text},
     ]
     data_emitted = False
     tool_ms_total = 0.0

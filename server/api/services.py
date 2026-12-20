@@ -10,6 +10,13 @@ from server.database.business_upload import build_datamate_workspace_engine
 from server.database.crm_queries import detect_dashboard_domain, discover_generic_database_schema
 from server.database.demo_data import build_demo_engine
 from server.database.schema import auto_extract_schema, get_table_columns_info, get_table_names
+from server.database.session_store import (
+    append_turn as _store_append_turn,
+    create_session as _store_create_session,
+    delete_session as _store_delete_session,
+    get_session as _store_get_session,
+    list_sessions as _store_list_sessions,
+)
 from server.llm.agent import run_agent
 from server.llm.agent_loop import run_agent_stream
 from server.llm.client import get_llm_client
@@ -86,11 +93,17 @@ def execute_query_turn(
     model_name: str = "",
     enable_auto_insights: bool = True,
     history: Optional[List[Dict[str, Any]]] = None,
+    session_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run one analytics turn through server.llm.agent.run_agent with timing telemetry."""
     t0 = time.perf_counter()
     engine, know = resolve_engine(source)
     schema_context = auto_extract_schema(engine)
+    eff_history = list(history or [])
+    if session_id and not eff_history:
+        saved = _store_get_session(session_id)
+        if saved:
+            eff_history = list(saved.get("turns") or [])
     cfg = load_saved_config()
     eff_provider = provider or cfg.get("provider") or "Ollama (Local AI Offline)"
     eff_model = model_name or cfg.get("model_name") or "qwen2.5-coder:3b"
@@ -121,11 +134,23 @@ def execute_query_turn(
         enable_auto_insights=enable_auto_insights,
         lang=lang,
         datamate_knowledge=know,
-        chat_history=history,
+        chat_history=eff_history,
     )
     df = raw.get("df")
     rows = df.head(200).to_dict(orient="records") if (df is not None and hasattr(df, "to_dict")) else []
     cols = [str(c) for c in df.columns] if (df is not None and hasattr(df, "columns")) else []
+    if session_id and not raw.get("error"):
+        _store_append_turn(
+            session_id,
+            {
+                "query": question,
+                "sql": raw.get("sql") or "",
+                "columns": cols,
+                "row_count": len(df) if (df is not None and hasattr(df, "__len__")) else 0,
+                "summary": str(raw.get("insights") or raw.get("explanation") or ""),
+            },
+            source=source,
+        )
     timings = dict(raw.get("timings") or {})
     timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     timings.setdefault("provider", eff_provider)
@@ -174,12 +199,18 @@ def stream_query_turn(
     model_name: str = "",
     enable_auto_insights: bool = True,
     history: Optional[List[Dict[str, Any]]] = None,
+    session_id: Optional[str] = None,
 ) -> Iterator[str]:
     """Yield SSE-formatted agent events for POST /api/v1/query/stream with clean teardown."""
     engine, know = resolve_engine(source)
     schema_context = auto_extract_schema(engine)
     client, eff_provider, eff_model = _resolve_llm_client(provider, model_name)
     is_workspace = str(source or "").startswith("workspace:")
+    eff_history = list(history or [])
+    if session_id and not eff_history:
+        saved = _store_get_session(session_id)
+        if saved:
+            eff_history = list(saved.get("turns") or [])
     stream_gen = run_agent_stream(
         user_query=question,
         client=client,
@@ -191,11 +222,37 @@ def stream_query_turn(
         lang=lang,
         datamate_knowledge=know,
         enable_auto_insights=enable_auto_insights,
-        chat_history=history,
+        chat_history=eff_history,
     )
+    last_sql = ""
+    last_cols: List[str] = []
+    last_row_count = 0
+    token_buf: List[str] = []
+    saw_done = False
     try:
         for ev in stream_gen:
+            et = ev.get("type")
+            if et == "data_ready":
+                last_sql = str(ev.get("sql") or "")
+                last_cols = [str(c) for c in (ev.get("columns") or [])]
+                last_row_count = int(ev.get("row_count") or 0)
+            elif et == "token":
+                token_buf.append(str(ev.get("text") or ev.get("delta") or ""))
+            elif et == "done":
+                saw_done = True
             yield format_sse_event(ev)
+        if session_id and saw_done:
+            _store_append_turn(
+                session_id,
+                {
+                    "query": question,
+                    "sql": last_sql,
+                    "columns": last_cols,
+                    "row_count": last_row_count,
+                    "summary": "".join(token_buf),
+                },
+                source=source,
+            )
     finally:
         close_fn = getattr(stream_gen, "close", None)
         if callable(close_fn):
@@ -208,3 +265,19 @@ def stream_query_turn(
                 engine.dispose()
             except Exception:
                 pass
+
+
+def create_session_record(source: str = "demo_chocolate", title: str = "") -> Dict[str, Any]:
+    return _store_create_session(source=source, title=title)
+
+
+def list_session_records(limit: int = 20, source: Optional[str] = None) -> List[Dict[str, Any]]:
+    return _store_list_sessions(limit=limit, source=source)
+
+
+def get_session_record(session_id: str) -> Optional[Dict[str, Any]]:
+    return _store_get_session(session_id)
+
+
+def delete_session_record(session_id: str) -> bool:
+    return _store_delete_session(session_id)

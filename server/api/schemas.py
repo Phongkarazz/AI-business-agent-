@@ -40,6 +40,26 @@ class QueryRequest(BaseModel):
     model_name: str = Field(default="")
     enable_auto_insights: bool = True
     history: List[ChatTurnItem] = Field(default_factory=list, max_length=10)
+    session_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class SessionCreateRequest(BaseModel):
+    source: str = Field(default="demo_chocolate")
+    title: str = Field(default="", max_length=120)
+
+
+class SessionSummary(BaseModel):
+    session_id: str
+    source: str
+    title: str = ""
+    query_state: Dict[str, Any] = Field(default_factory=dict)
+    turn_count: int = 0
+    created_at: str
+    updated_at: str
+
+
+class SessionDetailResponse(SessionSummary):
+    turns: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class QueryResponse(BaseModel):

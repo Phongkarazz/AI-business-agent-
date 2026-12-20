@@ -264,6 +264,11 @@ def render_main_sidebar():
                 st.session_state["query_cache"] = {}
                 st.session_state["focused_turn_idx"] = None
                 st.session_state["view_mode"] = "chat"
+                try:
+                    from server.database.session_store import create_session
+                    st.session_state["session_id"] = create_session(source=str(st.session_state.get("db_name") or "demo_chocolate"))["session_id"]
+                except Exception:
+                    st.session_state.pop("session_id", None)
                 st.rerun()
 
         with c_top2:

@@ -103,14 +103,17 @@ def run_gemini_native_tool_loop(
     """Run Gemini native function-calling loop with instant data_ready and live token streaming."""
     from google.genai import types
     from server.llm.history import format_history_block
+    from server.llm.query_state import extract_query_state, rewrite_followup_query
 
     clean_model = _normalize_gemini_model(model_name)
     tool_obj = _build_gemini_tool_declarations(types)
+    eff_q, state_block = rewrite_followup_query(user_query, extract_query_state(chat_history), lang=lang)
     hist_block = format_history_block(chat_history, lang=lang)
+    prefix = "\n\n".join(p for p in (state_block, hist_block) if p)
     initial_user_text = (
-        f"{hist_block}\n\nDialect: {toolbox.dialect}\nQuestion: {user_query}"
-        if hist_block
-        else f"Dialect: {toolbox.dialect}\nQuestion: {user_query}"
+        f"{prefix}\n\nDialect: {toolbox.dialect}\nQuestion: {eff_q}"
+        if prefix
+        else f"Dialect: {toolbox.dialect}\nQuestion: {eff_q}"
     )
     contents: List[Any] = [
         types.Content(

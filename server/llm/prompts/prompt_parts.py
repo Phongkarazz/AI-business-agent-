@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from server.llm.few_shot_selector import format_few_shots_for_prompt, select_dynamic_few_shots
 from server.llm.history import format_history_block
+from server.llm.query_state import extract_query_state, rewrite_followup_query
 from server.llm.prompts._part_01 import (
     _is_crm_tickets_query,
     _is_cross_crm_sales_query,
@@ -166,27 +167,31 @@ def build_sql_prompt_parts(
     system_prompt = _build_system_prompt(schema_context, dialect, lang, compact=compact)
 
     query_sections: list[str] = []
+    q_state = extract_query_state(chat_history)
+    eff_query, state_block = rewrite_followup_query(user_query, q_state, lang=lang)
+    if state_block:
+        query_sections.append(state_block)
     hist_block = format_history_block(chat_history, lang=lang)
     if hist_block:
         query_sections.append(hist_block)
-    if _is_crm_tickets_query(user_query, schema_context) or _is_cross_crm_sales_query(user_query, schema_context):
-        crm_rules = get_db_specific_rules(schema_context, user_query=user_query)
+    if _is_crm_tickets_query(eff_query, schema_context) or _is_cross_crm_sales_query(eff_query, schema_context):
+        crm_rules = get_db_specific_rules(schema_context, user_query=eff_query)
         if crm_rules:
             query_sections.append(crm_rules)
 
-    few_shots = select_dynamic_few_shots(user_query, schema_context=schema_context, dialect=dialect, top_k=2)
+    few_shots = select_dynamic_few_shots(eff_query, schema_context=schema_context, dialect=dialect, top_k=2)
     few_shot_block = format_few_shots_for_prompt(few_shots, dialect=dialect, lang=lang)
     if few_shot_block and few_shot_block.strip():
         query_sections.append(few_shot_block.strip())
 
-    targeted_hint = get_targeted_hint(user_query, schema_context, dialect=dialect)
+    targeted_hint = get_targeted_hint(eff_query, schema_context, dialect=dialect)
     if targeted_hint and targeted_hint.strip():
         query_sections.append(targeted_hint.strip())
 
     if lang == "en":
-        query_sections.append(f'User Query: "{user_query}"\nSQL Query:')
+        query_sections.append(f'User Query: "{eff_query}"\nSQL Query:')
     else:
-        query_sections.append(f'Câu hỏi của người dùng: "{user_query}"\nCâu lệnh SQL:')
+        query_sections.append(f'Câu hỏi của người dùng: "{eff_query}"\nCâu lệnh SQL:')
 
     return system_prompt, "\n\n".join(query_sections)
 
