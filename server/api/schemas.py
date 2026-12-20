@@ -1,0 +1,56 @@
+"""Pydantic v2 request/response DTOs for Veraxus HTTP API (server/api)."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field
+
+
+class HealthResponse(BaseModel):
+    status: str = "ok"
+    service: str = "veraxus-server"
+    version: str = "1.0.0"
+
+
+class TableSchemaItem(BaseModel):
+    name: str
+    columns: List[Dict[str, str]] = Field(default_factory=list)
+
+
+class SchemaResponse(BaseModel):
+    source: str
+    tables: List[TableSchemaItem] = Field(default_factory=list)
+    schema_text: str = ""
+    elapsed_ms: float = 0.0
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2000)
+    source: str = Field(default="demo_chocolate", description="demo_chocolate | demo_yen_sao | workspace:<name>")
+    lang: str = Field(default="vi", pattern="^(vi|en)$")
+    provider: str = Field(default="")
+    model_name: str = Field(default="")
+    enable_auto_insights: bool = True
+
+
+class QueryResponse(BaseModel):
+    query: str
+    sql: Optional[str] = None
+    explanation: str = ""
+    insights: Optional[str] = None
+    columns: List[str] = Field(default_factory=list)
+    rows: List[Dict[str, Any]] = Field(default_factory=list)
+    row_count: int = 0
+    followups: List[str] = Field(default_factory=list)
+    error: Optional[str] = None
+    timings: Dict[str, Any] = Field(default_factory=dict)
+
+
+class DashboardOverviewResponse(BaseModel):
+    source: str
+    domain: str
+    total_tables: int = 0
+    total_records: int = 0
+    tables: List[str] = Field(default_factory=list)
+    summary: Dict[str, Any] = Field(default_factory=dict)
+    elapsed_ms: float = 0.0

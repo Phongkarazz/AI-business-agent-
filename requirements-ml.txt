@@ -1,0 +1,5 @@
+# Optional offline SLM fine-tuning & evaluation dependencies (GPU/Colab L4)
+# unsloth
+# trl
+# datasets
+# transformers

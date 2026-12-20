@@ -1,0 +1,17 @@
+# Architecture boundary contracts for ai-business-agent (Veraxus)
+# Run with: lint-imports (pip install import-linter)
+[importlinter]
+root_packages =
+    server
+    apps
+    ml
+include_external_packages = True
+
+[importlinter:contract:server-no-web-or-streamlit]
+name = Backend server must never import apps.web or streamlit
+type = forbidden
+source_modules =
+    server
+forbidden_modules =
+    apps.web
+    streamlit

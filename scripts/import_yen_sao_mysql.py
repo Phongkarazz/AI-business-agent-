@@ -111,7 +111,7 @@ def main():
         sys.exit(1)
 
     # Bước 3: Đọc file yen_sao.sql và thực thi
-    sql_file = os.path.join(PROJECT_ROOT, "data", "yen_sao.sql")
+    sql_file = os.path.join(PROJECT_ROOT, "data", "seeds", "yen_sao.sql")
     if not os.path.exists(sql_file):
         print(f"❌ Không tìm thấy file dữ liệu tại {sql_file}")
         conn.close()
@@ -153,10 +153,15 @@ def main():
 
     # Bước 4: Kiểm tra và đếm dòng các bảng
     print("\n[4/4] 🔍 Kiểm tra số lượng bản ghi đã nạp:")
-    tables = ["san_pham", "khach_hang", "don_hang", "chi_tiet_don_hang"]
-    for t in tables:
+    table_count_queries = {
+        "san_pham": "SELECT COUNT(*) FROM `san_pham`;",
+        "khach_hang": "SELECT COUNT(*) FROM `khach_hang`;",
+        "don_hang": "SELECT COUNT(*) FROM `don_hang`;",
+        "chi_tiet_don_hang": "SELECT COUNT(*) FROM `chi_tiet_don_hang`;",
+    }
+    for t, count_sql in table_count_queries.items():
         try:
-            cursor.execute(f"SELECT COUNT(*) FROM `{t}`;")
+            cursor.execute(count_sql)
             count = cursor.fetchone()[0]
             print(f"   - Bảng `{t}`: {count} bản ghi")
         except Exception as e:
