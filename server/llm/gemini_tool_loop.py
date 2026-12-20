@@ -83,6 +83,72 @@ def _build_synthesis_prompt(user_query: str, toolbox: AgentToolbox, lang: str) -
     )
 
 
+_TRANSIENT_ERR_HINTS = (
+    "504",
+    "503",
+    "429",
+    "deadline_exceeded",
+    "deadline expired",
+    "unavailable",
+    "timeout",
+    "overloaded",
+    "high demand",
+    "spikes in demand",
+)
+
+
+def _generate_with_resilience(
+    client: Any,
+    types: Any,
+    *,
+    model_name: str,
+    contents: List[Any],
+    system_instruction: str,
+    tool_obj: Any,
+) -> tuple[Any, str]:
+    """Call Gemini generate_content with Flash thinking_budget=0 and 504/503 fallback."""
+    candidates: List[str] = []
+    for cand in (model_name, "gemini-3.5-flash-lite", "gemini-2.5-flash"):
+        if cand and cand not in candidates:
+            candidates.append(cand)
+
+    last_err: Optional[Exception] = None
+    for cand in candidates:
+        use_no_think = "flash" in cand.lower()
+        for attempt_cfg in ([True, False] if use_no_think else [False]):
+            cfg_kwargs: Dict[str, Any] = {
+                "system_instruction": system_instruction,
+                "tools": [tool_obj],
+                "temperature": 0.1,
+                "max_output_tokens": 1024,
+            }
+            if attempt_cfg and hasattr(types, "ThinkingConfig"):
+                try:
+                    cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+                except Exception:
+                    pass
+            try:
+                cfg = types.GenerateContentConfig(**cfg_kwargs)
+            except (TypeError, ValueError):
+                cfg_kwargs.pop("thinking_config", None)
+                cfg = types.GenerateContentConfig(**cfg_kwargs)
+
+            try:
+                resp = client.models.generate_content(model=cand, contents=contents, config=cfg)
+                return resp, cand
+            except Exception as exc:
+                last_err = exc
+                err_low = str(exc).lower()
+                if attempt_cfg and ("invalid_argument" in err_low or "400" in err_low or "thinking" in err_low):
+                    continue
+                if any(h in err_low for h in _TRANSIENT_ERR_HINTS):
+                    break
+                raise
+    if last_err is not None:
+        raise last_err
+    raise RuntimeError("No Gemini candidate models available.")
+
+
 def run_gemini_native_tool_loop(
     *,
     user_query: str,
@@ -105,8 +171,14 @@ def run_gemini_native_tool_loop(
     from server.llm.history import format_history_block
     from server.llm.query_state import extract_query_state, rewrite_followup_query
 
-    clean_model = _normalize_gemini_model(model_name)
+    active_model = _normalize_gemini_model(model_name)
     tool_obj = _build_gemini_tool_declarations(types)
+    enriched_sys_prompt = system_prompt
+    if schema_context and schema_context.strip():
+        enriched_sys_prompt = (
+            f"{system_prompt}\n\n=== DATABASE SCHEMA ===\n{schema_context.strip()[:3200]}\n"
+            "Call run_sql_query directly when the needed tables/columns are already shown above."
+        )
     eff_q, state_block = rewrite_followup_query(user_query, extract_query_state(chat_history), lang=lang)
     hist_block = format_history_block(chat_history, lang=lang)
     prefix = "\n\n".join(p for p in (state_block, hist_block) if p)
@@ -134,13 +206,19 @@ def run_gemini_native_tool_loop(
 
         yield ev_step_start(f"agent_{step_idx}", f"Gemini agent step {step_idx}/{max_steps}", step_idx, max_steps)
         t_llm = time.perf_counter()
-        cfg = types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            tools=[tool_obj],
-            temperature=0.1,
-            max_output_tokens=1024,
-        )
-        resp = client.models.generate_content(model=clean_model, contents=contents, config=cfg)
+        try:
+            resp, active_model = _generate_with_resilience(
+                client,
+                types,
+                model_name=active_model,
+                contents=contents,
+                system_instruction=enriched_sys_prompt,
+                tool_obj=tool_obj,
+            )
+        except Exception:
+            if data_emitted:
+                break
+            raise
         llm_ms_total += (time.perf_counter() - t_llm) * 1000
 
         fcs = _extract_function_calls(resp)
@@ -192,9 +270,9 @@ def run_gemini_native_tool_loop(
         for delta in call_llm_stream(
             client,
             provider,
-            clean_model,
+            active_model,
             synth_prompt,
-            system_prompt=system_prompt,
+            system_prompt=enriched_sys_prompt,
             max_tokens=1024,
         ):
             streamed_any = True
@@ -222,7 +300,7 @@ def run_gemini_native_tool_loop(
         "llm_ms": round(llm_ms_total, 1),
         "total_ms": round((time.perf_counter() - t0) * 1000, 1),
         "provider": provider,
-        "model": clean_model,
+        "model": active_model,
     }
     result_meta = {
         "query": user_query,

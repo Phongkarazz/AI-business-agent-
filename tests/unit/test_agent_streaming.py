@@ -193,6 +193,49 @@ class TestAgentToolboxAndLoop(unittest.TestCase):
         streamed = "".join(e["delta"] for e in events if e["type"] == "token")
         self.assertEqual(streamed, "Latte leads revenue at 250,000.")
 
+    def test_gemini_tool_loop_504_falls_back_to_flash_lite(self) -> None:
+        calls: list[str] = []
+
+        class _FlakyGeminiModels:
+            def generate_content(self, *, model, **kwargs):
+                calls.append(model)
+                if model == "gemini-3.7-flash":
+                    raise RuntimeError(
+                        "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.'}}"
+                    )
+                if len(calls) == 2:
+                    fc = SimpleNamespace(
+                        name="run_sql_query",
+                        args={"sql": "SELECT name, revenue FROM products ORDER BY revenue DESC"},
+                    )
+                    return SimpleNamespace(function_calls=[fc], candidates=[], text="")
+                return SimpleNamespace(function_calls=[], candidates=[], text="Latte leads with 250,000.")
+
+            def generate_content_stream(self, *, model, **kwargs):
+                calls.append(f"stream:{model}")
+                return iter([SimpleNamespace(text="Latte leads with 250,000.")])
+
+        fake_gemini = SimpleNamespace(models=_FlakyGeminiModels())
+        events = list(
+            run_agent_stream(
+                user_query="Top products by revenue?",
+                client=fake_gemini,
+                provider="Gemini (Google)",
+                model_name="gemini-3.7-flash",
+                engine=self.engine,
+                schema_context="Table products (name, revenue)",
+                dialect="SQLite",
+                lang="en",
+            )
+        )
+        ev_types = [e["type"] for e in events]
+        self.assertNotIn("error", ev_types)
+        self.assertIn("data_ready", ev_types)
+        self.assertEqual(ev_types[-1], "done")
+        self.assertEqual(events[-1]["timings"]["model"], "gemini-3.5-flash-lite")
+        self.assertIn("gemini-3.7-flash", calls)
+        self.assertIn("gemini-3.5-flash-lite", calls)
+
 
 if __name__ == "__main__":
     unittest.main()
