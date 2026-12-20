@@ -6,14 +6,14 @@ from functools import lru_cache
 import os
 import numpy as np
 import pandas as pd
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.pool import StaticPool
 
 from server.database.business_upload import attach_datamate_sqlite_udfs
 
 
 @lru_cache(maxsize=4)
-def build_demo_engine(demo_type: str = "chocolate"):
+def _build_demo_engine_cached(demo_type: str = "chocolate"):
     """Tạo SQLite engine cho dữ liệu mẫu.
     Hỗ trợ demo_type='chocolate' (CSDL Awesome Chocolates) hoặc demo_type='yen_sao' (CSDL Yến Sào Nha Trang).
     """
@@ -159,4 +159,20 @@ def build_demo_engine(demo_type: str = "chocolate"):
     sales_df.to_sql("sales", engine, index=False, if_exists="replace")
     crm_tickets_df.to_sql("crm_tickets", engine, index=False, if_exists="replace")
     return engine
+
+
+def build_demo_engine(demo_type: str = "chocolate"):
+    """Return a cached demo SQLite engine, rebuilding if an in-memory engine was disposed."""
+    engine = _build_demo_engine_cached(demo_type)
+    if str(demo_type).lower() not in ("yen_sao", "yen", "yen_sao_db", "yensao"):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1 FROM sales LIMIT 1"))
+        except Exception:
+            _build_demo_engine_cached.cache_clear()
+            engine = _build_demo_engine_cached(demo_type)
+    return engine
+
+
+build_demo_engine.cache_clear = _build_demo_engine_cached.cache_clear
 

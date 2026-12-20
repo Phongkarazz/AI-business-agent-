@@ -47,7 +47,7 @@ class TestVeraxusStep1IntegrationPart1(_TestVeraxusStep1IntegrationBase, unittes
         df_udf, is_trunc_yen = read_sql_capped("SELECT NORM_VN('Yến Sào') AS norm_val", eng_yen)
         self.assertFalse(is_trunc_yen)
         self.assertEqual(df_udf.iloc[0]["norm_val"], "yen sao")
-        eng_yen.dispose()
+        # Shared via build_demo_engine cache; do not dispose mid-process.
 
         eng_choc, kn_choc, dial_choc, desc_choc, is_demo_choc = resolve_database_connection(
             use_demo=True,
@@ -65,7 +65,7 @@ class TestVeraxusStep1IntegrationPart1(_TestVeraxusStep1IntegrationBase, unittes
         df_choc, is_trunc_choc = read_sql_capped("SELECT ROUND_HALF_UP(2.5, 0) AS r", eng_choc)
         self.assertFalse(is_trunc_choc)
         self.assertEqual(float(df_choc.iloc[0]["r"]), 3.0)
-        eng_choc.dispose()
+        # Shared via build_demo_engine cache; disposing StaticPool wipes in-memory tables.
 
         composed = compose_connection_schema("CREATE TABLE orders (id INT);", "Ghi chú riêng", kn_yen)
         self.assertIn("GHI CHÚ NGHIỆP VỤ BỔ SUNG", composed)
