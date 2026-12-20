@@ -131,7 +131,7 @@ def get_llm_client(provider: str, api_key: str, base_url: str = None):
 
     if provider == "Gemini (Google)" and not is_openrouter:
         try:
-            return genai.Client(api_key=api_key, http_options={"timeout": 35_000})
+            return genai.Client(api_key=api_key, http_options={"timeout": 45_000})
         except TypeError:
             return genai.Client(api_key=api_key)
     elif provider == "Ollama (Local AI Offline)":
@@ -218,7 +218,7 @@ def _call_gemini_impl(client, model_name: str, prompt: str, max_tokens: int = 20
             err_str = str(e).lower()
             should_fallback = any(k in err_str for k in [
                 "404", "not_found", "no longer available", "not found", "is not found",
-                "503", "unavailable", "high demand", "overloaded", "spikes in demand",
+                "503", "504", "deadline_exceeded", "deadline expired", "unavailable", "high demand", "overloaded", "spikes in demand",
                 "429", "resource_exhausted", "quota", "rate_limit", "exhausted"
             ])
             if should_fallback:
@@ -332,8 +332,12 @@ def call_llm(client, provider: str, model_name: str, prompt: str, max_retries: i
                     time.sleep(wait_time)
                     continue
 
-            # 5. Xử lý lỗi kết nối tạm thời / Timeout / Connection Error
-            if any(k in err.lower() for k in ["connection error", "connecterror", "connect_error", "timeout", "remotedisconnected", "connection reset", "econnreset", "apiconnectionerror"]):
+            # 5. Xử lý lỗi kết nối tạm thời / Timeout / 504 DEADLINE_EXCEEDED / Connection Error
+            if any(k in err.lower() for k in [
+                "connection error", "connecterror", "connect_error", "timeout", "504",
+                "deadline_exceeded", "deadline expired", "remotedisconnected",
+                "connection reset", "econnreset", "apiconnectionerror"
+            ]):
                 if provider == "Ollama (Local AI Offline)":
                     return None, "Không thể kết nối đến Ollama tại http://localhost:11434. Vui lòng đảm bảo bạn đã mở ứng dụng Ollama trên máy tính của bạn."
                 if attempt < max_retries - 1:

@@ -59,6 +59,26 @@ class TestPerformanceAndTimeoutGuards(unittest.TestCase):
         with self.assertRaises(ValueError):
             dm_quote("")
 
+    def test_gemini_504_deadline_exceeded_falls_back_to_flash_lite(self) -> None:
+        from types import SimpleNamespace
+        from server.llm.client import call_llm
+
+        called_models = []
+
+        class _FakeModels:
+            def generate_content(self, *, model, contents, config=None):
+                called_models.append(model)
+                if model == "gemini-3.7-flash":
+                    raise RuntimeError("504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'status': 'DEADLINE_EXCEEDED'}}")
+                return SimpleNamespace(text="SELECT 1;")
+
+        fake_client = SimpleNamespace(models=_FakeModels())
+        res, err = call_llm(fake_client, "Gemini (Google)", "gemini-3.7-flash", "Top 10 products")
+        self.assertIsNone(err)
+        self.assertEqual(res, "SELECT 1;")
+        self.assertIn("gemini-3.7-flash", called_models)
+        self.assertIn("gemini-3.5-flash-lite", called_models)
+
 
 if __name__ == "__main__":
     unittest.main()

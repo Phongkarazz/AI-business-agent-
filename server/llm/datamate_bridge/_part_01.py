@@ -94,7 +94,7 @@ class VeraxusClientLLMBackend(LLMBackend):
             except Exception as exc:
                 last_exc = exc
                 err_low = str(exc).lower()
-                if any(k in err_low for k in ("404", "429", "503", "not found", "quota", "unavailable", "rate_limit")):
+                if any(k in err_low for k in ("404", "429", "503", "504", "deadline_exceeded", "deadline expired", "not found", "quota", "unavailable", "rate_limit")):
                     time.sleep(0.4)
                     continue
                 raise
@@ -151,7 +151,7 @@ class VeraxusClientLLMBackend(LLMBackend):
                     kwargs.pop("response_format", None)
                     json_mode = False
                     continue
-                if attempt == 0 and any(k in err_low for k in ("429", "503", "timeout", "connection")):
+                if attempt == 0 and any(k in err_low for k in ("429", "503", "504", "deadline_exceeded", "timeout", "connection")):
                     time.sleep(0.6)
                     continue
                 raise
