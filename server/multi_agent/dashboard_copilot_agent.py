@@ -219,7 +219,7 @@ Tạo bảng Markdown gồm 4 cột phân tích tài chính rõ ràng:
         elif is_milestone_kpi:
             def_hdr = "### ⏱️ 1. BỘ CHỈ SỐ KPI & OKR THEO CÁC MỐC 30 — 60 — 90 NGÀY (Phased Milestone KPIs)"
             topic_rec = f"Thể chế hóa bộ chỉ số KPI định lượng và tiến hành kiểm toán tiến độ định kỳ tại các mốc 30 — 60 — 90 ngày để đảm bảo hoàn thành mục tiêu."
-            structure_guide = f"""BẮT BUỘC TRẢ LỜI ĐÚNG TRỌNG TÂM THEO 3 MỐC 30 — 60 — 90 NGÀY:
+            structure_guide = rf"""BẮT BUỘC TRẢ LỜI ĐÚNG TRỌNG TÂM THEO 3 MỐC 30 — 60 — 90 NGÀY:
 ### ⏱️ 1. BỘ CHỈ SỐ KPI & OKR THEO CÁC MỐC 30 — 60 — 90 NGÀY (Phased Milestone KPIs)
 - **Mốc 30 Ngày (Kiểm soát Khẩn cấp & Ổn định Bộ máy):**
   - Tỷ lệ giữ chân nhân sự cốt lõi: Đạt $\ge 95\%$.

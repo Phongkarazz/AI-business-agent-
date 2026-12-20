@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import pathlib
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterator, Optional, Tuple
 
 from server.database.business_upload import build_datamate_workspace_engine
 from server.database.crm_queries import detect_dashboard_domain, discover_generic_database_schema
 from server.database.demo_data import build_demo_engine
 from server.database.schema import auto_extract_schema, get_table_columns_info, get_table_names
 from server.llm.agent import run_agent
+from server.llm.agent_loop import run_agent_stream
 from server.llm.client import get_llm_client
+from server.llm.events import format_sse_event
 from server.shared.config_store import load_saved_config
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -138,3 +140,67 @@ def execute_query_turn(
         "error": raw.get("error"),
         "timings": timings,
     }
+
+
+def _resolve_llm_client(provider: str, model_name: str) -> Tuple[Any, str, str]:
+    cfg = load_saved_config()
+    eff_provider = provider or cfg.get("provider") or "Ollama (Local AI Offline)"
+    eff_model = model_name or cfg.get("model_name") or "qwen2.5-coder:3b"
+    api_key = ""
+    base_url = None
+    if eff_provider == "OpenRouter":
+        api_key = cfg.get("api_key_openrouter", "")
+        base_url = cfg.get("openrouter_base_url")
+    elif eff_provider == "Gemini (Google)":
+        api_key = cfg.get("api_key_gemini", "")
+    elif eff_provider == "Ollama (Local AI Offline)":
+        api_key = "ollama"
+        base_url = cfg.get("ollama_base_url")
+    else:
+        api_key = cfg.get("api_key_qwen", "")
+        base_url = cfg.get("qwen_base_url")
+    client = get_llm_client(eff_provider, api_key, base_url) if api_key else None
+    return client, eff_provider, eff_model
+
+
+def stream_query_turn(
+    *,
+    question: str,
+    source: str = "demo_chocolate",
+    lang: str = "vi",
+    provider: str = "",
+    model_name: str = "",
+    enable_auto_insights: bool = True,
+) -> Iterator[str]:
+    """Yield SSE-formatted agent events for POST /api/v1/query/stream with clean teardown."""
+    engine, know = resolve_engine(source)
+    schema_context = auto_extract_schema(engine)
+    client, eff_provider, eff_model = _resolve_llm_client(provider, model_name)
+    is_workspace = str(source or "").startswith("workspace:")
+    stream_gen = run_agent_stream(
+        user_query=question,
+        client=client,
+        provider=eff_provider,
+        model_name=eff_model,
+        engine=engine,
+        schema_context=schema_context,
+        dialect="SQLite",
+        lang=lang,
+        datamate_knowledge=know,
+        enable_auto_insights=enable_auto_insights,
+    )
+    try:
+        for ev in stream_gen:
+            yield format_sse_event(ev)
+    finally:
+        close_fn = getattr(stream_gen, "close", None)
+        if callable(close_fn):
+            try:
+                close_fn()
+            except Exception:
+                pass
+        if is_workspace and engine is not None and hasattr(engine, "dispose"):
+            try:
+                engine.dispose()
+            except Exception:
+                pass

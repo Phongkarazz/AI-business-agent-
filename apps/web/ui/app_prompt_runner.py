@@ -305,21 +305,18 @@ def execute_prompt_turn(
                     lang=result.get("lang") or get_current_language(),
                     asked_queries=_asked_queries,
                 )
+            st.session_state["history"].append(result)
+            st.chat_message("user").write(format_user_display(prompt_to_run))
+            with st.chat_message("assistant"):
+                render_result(result, turn_id=f"cache_{len(st.session_state['history']) - 1}")
         else:
+            from apps.web.ui.stream_renderer import render_streaming_turn
+
             st.chat_message("user").write(format_user_display(prompt_to_run))
             with st.chat_message("assistant"):
                 loading_guard_placeholder = st.empty()
                 loading_guard_placeholder.markdown(render_loading_stale_guard_css(), unsafe_allow_html=True)
-                status_placeholder = st.empty()
                 active_lang = get_current_language()
-                def update_status(text: str):
-                    status_placeholder.markdown(
-                        render_veraxus_loading_html(text, is_en=(active_lang == "en")),
-                        unsafe_allow_html=True
-                    )
-
-                loading_msg = "Reading your data..." if active_lang == "en" else "Đang đọc dữ liệu..."
-                update_status(loading_msg)
                 current_engine = st.session_state.get("engine")
                 current_schema = st.session_state.get("schema_context", "")
                 if current_engine and (not current_schema or not current_schema.strip()):
@@ -328,21 +325,14 @@ def execute_prompt_turn(
 
                 _req_t0 = time.perf_counter()
                 try:
-                    result = server.llm.agent.run_agent(
-                        user_query=prompt_to_run,
-                        client=st.session_state.get("client"),
-                        provider=st.session_state.get("provider"),
-                        model_name=st.session_state.get("model_name"),
-                        engine=current_engine,
-                        schema_context=current_schema,
-                        dialect=st.session_state.get("db_dialect", "SQLite"),
-                        db_pass=st.session_state.get("_db_pass_for_sanitize", ""),
-                        enable_self_check=st.session_state.get("enable_self_check", True),
-                        enable_auto_insights=st.session_state.get("enable_auto_insights", True),
-                        status_callback=update_status,
-                        lang=active_lang,
-                        datamate_knowledge=st.session_state.get("datamate_knowledge"),
+                    result = render_streaming_turn(
+                        prompt_to_run=prompt_to_run,
+                        format_user_display=format_user_display,
+                        current_engine=current_engine,
+                        current_schema=current_schema,
                         asked_queries=_asked_queries,
+                        active_lang=active_lang,
+                        turn_id=f"live_{len(st.session_state.get('history', []))}",
                     )
                     if isinstance(result, dict):
                         _timings = result.setdefault("timings", {})
@@ -350,11 +340,16 @@ def execute_prompt_turn(
                         _timings.setdefault("provider", str(st.session_state.get("provider") or ""))
                         _timings.setdefault("model", str(st.session_state.get("model_name") or ""))
                 finally:
-                    status_placeholder.empty()
                     loading_guard_placeholder.empty()
                 if not result.get("error"):
                     st.session_state.setdefault("query_cache", {})[cache_key] = result
 
-        st.session_state["history"].append(result)
-        st.rerun()
+            st.session_state["history"].append(result)
+
+        # Turn-1 fix: when skipping full-page st.rerun(), mount chat_input once if it wasn't mounted yet
+        if not has_active_conversation and view_mode == "chat":
+            follow_input = st.chat_input(" Ask Veraxus...")
+            if follow_input and follow_input.strip():
+                st.session_state["pending_prompt"] = follow_input.strip()
+                st.rerun()
 

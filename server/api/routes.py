@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 from server.api.schemas import (
     DashboardOverviewResponse,
@@ -15,6 +16,7 @@ from server.api.services import (
     execute_query_turn,
     get_dashboard_overview,
     inspect_schema_summary,
+    stream_query_turn,
 )
 
 router = APIRouter()
@@ -57,6 +59,36 @@ def api_run_query(payload: QueryRequest) -> QueryResponse:
             enable_auto_insights=payload.enable_auto_insights,
         )
         return QueryResponse(**result)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/query/stream", tags=["analytics"])
+def api_stream_query(payload: QueryRequest) -> StreamingResponse:
+    """Stream structured AI Agent events via Server-Sent Events (SSE).
+
+    Uses a synchronous handler so Starlette runs the blocking generator in its threadpool.
+    """
+    try:
+        gen = stream_query_turn(
+            question=payload.question,
+            source=payload.source,
+            lang=payload.lang,
+            provider=payload.provider,
+            model_name=payload.model_name,
+            enable_auto_insights=payload.enable_auto_insights,
+        )
+        return StreamingResponse(
+            gen,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:

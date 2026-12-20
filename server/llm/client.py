@@ -162,7 +162,14 @@ def get_llm_client(provider: str, api_key: str, base_url: str = None):
         raise ValueError(f"Provider không được hỗ trợ: {provider}")
 
 
-def _call_gemini_impl(client, model_name: str, prompt: str, max_tokens: int = 2048) -> str:
+def _call_gemini_impl(
+    client,
+    model_name: str,
+    prompt: str,
+    max_tokens: int = 2048,
+    system_prompt: str = "",
+    disable_thinking: bool = False,
+) -> str:
     # Chuẩn hóa tên model Gemini chính thức trên Google AI Studio
     clean_model = (model_name or "").strip().lower()
     if "/" in clean_model:
@@ -196,13 +203,25 @@ def _call_gemini_impl(client, model_name: str, prompt: str, max_tokens: int = 20
             if hasattr(client, "models") and hasattr(client.models, "generate_content"):
                 try:
                     from google.genai import types
-                    cfg = types.GenerateContentConfig(
-                        max_output_tokens=max_tokens,
-                        temperature=0.3,
-                    )
-                    response = client.models.generate_content(model=m, contents=prompt, config=cfg)
+                    cfg_kw = {"max_output_tokens": max_tokens, "temperature": 0.3}
+                    if system_prompt:
+                        cfg_kw["system_instruction"] = system_prompt
+                    if disable_thinking and "flash" in m.lower():
+                        try:
+                            cfg_kw["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+                        except (TypeError, ValueError, AttributeError):
+                            pass
+                    try:
+                        response = client.models.generate_content(model=m, contents=prompt, config=types.GenerateContentConfig(**cfg_kw))
+                    except Exception as th_exc:
+                        if "thinking_config" in cfg_kw and any(k in str(th_exc).lower() for k in ("thinking", "invalid_argument", "400")):
+                            cfg_kw.pop("thinking_config", None)
+                            response = client.models.generate_content(model=m, contents=prompt, config=types.GenerateContentConfig(**cfg_kw))
+                        else:
+                            raise
                 except Exception:
-                    response = client.models.generate_content(model=m, contents=prompt)
+                    merged = f"{system_prompt}\n\n{prompt}".strip() if system_prompt else prompt
+                    response = client.models.generate_content(model=m, contents=merged)
                     
                 if response and hasattr(response, "text") and response.text:
                     return response.text
@@ -237,12 +256,14 @@ def _call_openai_compatible_impl(
     prompt: str,
     max_tokens: int = 2048,
     is_ollama: bool = False,
+    system_prompt: str = "",
 ) -> str:
     base_url = str(getattr(client, "base_url", "") or "").lower()
     use_ollama_opts = is_ollama or ("11434" in base_url)
+    msgs = ([{"role": "system", "content": system_prompt}] if system_prompt else []) + [{"role": "user", "content": prompt}]
     create_kwargs = {
         "model": model_name,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": msgs,
         "max_tokens": max_tokens,
     }
     if use_ollama_opts:
@@ -270,7 +291,16 @@ def _call_openai_compatible_impl(
     return completion.choices[0].message.content
 
 
-def call_llm(client, provider: str, model_name: str, prompt: str, max_retries: int = 2, max_tokens: int = 2048) -> tuple[str | None, str | None]:
+def call_llm(
+    client,
+    provider: str,
+    model_name: str,
+    prompt: str,
+    max_retries: int = 2,
+    max_tokens: int = 2048,
+    system_prompt: str = "",
+    disable_thinking: bool = False,
+) -> tuple[str | None, str | None]:
     """Gọi LLM với cấu hình max_tokens tối ưu, cơ chế Exponential Backoff trên lỗi 429/503/ConnectionError và tự động fallback."""
     if not client:
         return None, "Chưa khởi tạo client AI."
@@ -296,6 +326,10 @@ def call_llm(client, provider: str, model_name: str, prompt: str, max_retries: i
     for attempt in range(max_retries):
         try:
             call_kwargs = {"max_tokens": current_max_tokens}
+            if system_prompt:
+                call_kwargs["system_prompt"] = system_prompt
+            if impl is _call_gemini_impl and disable_thinking:
+                call_kwargs["disable_thinking"] = True
             if impl is _call_openai_compatible_impl and is_ollama:
                 call_kwargs["is_ollama"] = True
             raw = impl(client, model_name, prompt, **call_kwargs)
