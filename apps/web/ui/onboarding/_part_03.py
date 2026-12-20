@@ -225,4 +225,5 @@ def _sp_sp_sp_sp_render_onboarding_s2_b1_b1_s2(*, is_already_connected=None, is_
         use_container_width=True,
         key="btn_onboarding_connect",
     )
+    return {**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}}
 

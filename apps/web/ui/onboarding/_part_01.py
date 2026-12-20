@@ -290,11 +290,13 @@ def render_onboarding():
 
 def _sp_render_onboarding_s2(*, btn_demo_connect=None, col_enterprise=None, demo_base_url=None, demo_key=None, demo_model=None, demo_prov=None, is_already_connected=None, is_en=None, saved=None, **_extra):
     with col_enterprise:
-        _sp_sp_render_onboarding_s2_b1(**{**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}})
-    return _sp_render_onboarding_s3(**{**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}})
+        biz_ctx = _sp_sp_render_onboarding_s2_b1(**{**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}}) or {}
+    merged = {**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}, **biz_ctx}
+    merged.pop("biz_ctx", None)
+    return _sp_render_onboarding_s3(**merged)
 
 
 def _sp_sp_render_onboarding_s2_b1(*, is_already_connected=None, is_en=None, saved=None, **_extra):
     with st.container(border=True, key="vx_card_biz"):
-        _sp_sp_sp_render_onboarding_s2_b1_b1(**{**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}})
+        return _sp_sp_sp_render_onboarding_s2_b1_b1(**{**(locals().get("_extra") or {}), **{k: v for k, v in locals().items() if k != "_extra"}})
 
