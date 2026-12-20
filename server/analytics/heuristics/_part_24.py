@@ -59,10 +59,14 @@ def __generate_hypothesis_tree_step_2_blk_1(*, _fmt=None, is_en=None, kpi_summar
             "rank": 2,
         },
     ]
+    aov_note_vi = f", bình quân {aov_fmt}" if aov_fmt else ""
+    aov_note_en = f", averaging {aov_fmt}" if aov_fmt else ""
+    sec_clause_vi = f" ({sec_str}{aov_note_vi})" if sec_str else ""
+    sec_clause_en = f" ({sec_str}{aov_note_en})" if sec_str else ""
     conclusion = (
-        f"Kết luận từ dữ liệu: Chỉ số '{top_entity}' đạt {_fmt(max_val)}{f' ({sec_str}{f', bình quân {aov_fmt}' if aov_fmt else ''})' if sec_str else ''}. Khuyến nghị phân rã chi tiết theo Sản phẩm/Nhóm món, Kênh bán và Chuỗi thời gian để thúc đẩy các mũi nhọn tăng trưởng."
+        f"Kết luận từ dữ liệu: Chỉ số '{top_entity}' đạt {_fmt(max_val)}{sec_clause_vi}. Khuyến nghị phân rã chi tiết theo Sản phẩm/Nhóm món, Kênh bán và Chuỗi thời gian để thúc đẩy các mũi nhọn tăng trưởng."
         if not is_en else
-        f"Data Conclusion: Macro KPI '{top_entity}' stands at {_fmt(max_val)}{f' ({sec_str}{f', averaging {aov_fmt}' if aov_fmt else ''})' if sec_str else ''}. Next step: drill down by product, channel, and time period."
+        f"Data Conclusion: Macro KPI '{top_entity}' stands at {_fmt(max_val)}{sec_clause_en}. Next step: drill down by product, channel, and time period."
     )
     summary_takeaway = (
         f"Kết luận chính: {top_entity} đạt {_fmt(max_val)} phản ánh quy mô giao dịch thực chất; nên bóc tách tiếp theo nhóm hàng và kênh bán để tìm động lực tăng trưởng."

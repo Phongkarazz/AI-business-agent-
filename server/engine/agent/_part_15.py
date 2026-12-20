@@ -194,10 +194,11 @@ class _DataMatePromptMixin:
         if m_missing_tbl:
             bad_tbl = m_missing_tbl.group(1).strip()
             valid_tbls = [f'"{t.table_name}"' if (" " in t.table_name or "-" in t.table_name) else t.table_name for t in tables]
-            tbl_cols_lines = [
-                f"- `{'\"' + t.table_name + '\"' if (' ' in t.table_name or '-' in t.table_name) else t.table_name}` ({', '.join(getattr(c, 'sql_name', str(c)) for c in t.columns)})"
-                for t in tables[:12]
-            ]
+            tbl_cols_lines = []
+            for t in tables[:12]:
+                disp_t = f'"{t.table_name}"' if (" " in t.table_name or "-" in t.table_name) else t.table_name
+                cols_s = ", ".join(getattr(c, "sql_name", str(c)) for c in t.columns)
+                tbl_cols_lines.append(f"- `{disp_t}` ({cols_s})")
             repair_hints.append(
                 f"Cảnh báo bảng sai: Bảng `{bad_tbl}` KHÔNG TỒN TẠI! "
                 f"CHỈ ĐƯỢC DÙNG đúng tên bảng sau (đặt trong ngoặc kép đôi `\"...\"` nếu có khoảng trắng): {', '.join(f'`{n}`' for n in valid_tbls)}.\n"
