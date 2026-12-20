@@ -206,8 +206,19 @@ def _sp_run_agent_s2(*, _maybe_abstain_response=None, _return_unanswerable=None,
 
     from server.llm.datamate_bridge import augment_vietnamese_query_with_temporal
     prompt_user_query = augment_vietnamese_query_with_temporal(user_query)
-    initial_prompt = build_sql_prompt(effective_schema, dialect, prompt_user_query, lang=lang)
-    sql_query, err = call_llm(client, provider, model_name, initial_prompt, max_tokens=2048)
+    sys_prompt, usr_prompt = build_sql_prompt_parts(
+        effective_schema, dialect, prompt_user_query, lang=lang, compact=True
+    )
+    is_simple_direct = str((plan or {}).get("complexity", "")).upper() in ("SIMPLE", "DIRECT", "LOW")
+    sql_query, err = call_llm(
+        client,
+        provider,
+        model_name,
+        usr_prompt,
+        max_tokens=2048,
+        system_prompt=sys_prompt,
+        disable_thinking=is_simple_direct,
+    )
     abst_init = _maybe_abstain_response(sql_query or "")
     if abst_init is not None:
         return abst_init

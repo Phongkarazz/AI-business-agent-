@@ -25,6 +25,7 @@ from ..router_planner import route_and_plan
 from ..evaluator import evaluate_execution
 from ..prompts import (
     build_sql_prompt,
+    build_sql_prompt_parts,
     build_fix_prompt,
     build_self_check_prompt,
     build_anomaly_prompt,

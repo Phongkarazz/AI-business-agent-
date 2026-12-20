@@ -35,8 +35,9 @@ from server.llm.prompts import _part_30
 from server.llm.prompts import _part_31
 from server.llm.prompts import _part_32
 from server.llm.prompts import _part_33
+from server.llm.prompts import prompt_parts
 
-_PARTS = [_imports, _part_01, _part_02, _part_03, _part_04, _part_05, _part_06, _part_07, _part_08, _part_09, _part_10, _part_11, _part_12, _part_13, _part_14, _part_15, _part_16, _part_17, _part_18, _part_19, _part_20, _part_21, _part_22, _part_23, _part_24, _part_25, _part_26, _part_27, _part_28, _part_29, _part_30, _part_31, _part_32, _part_33]
+_PARTS = [_imports, _part_01, _part_02, _part_03, _part_04, _part_05, _part_06, _part_07, _part_08, _part_09, _part_10, _part_11, _part_12, _part_13, _part_14, _part_15, _part_16, _part_17, _part_18, _part_19, _part_20, _part_21, _part_22, _part_23, _part_24, _part_25, _part_26, _part_27, _part_28, _part_29, _part_30, _part_31, _part_32, _part_33, prompt_parts]
 _SHARED_NS = {}
 for _mod in _PARTS:
     for _k, _v in _mod.__dict__.items():
