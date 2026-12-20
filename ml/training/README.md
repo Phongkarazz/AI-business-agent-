@@ -21,4 +21,18 @@ Pipeline huấn luyện **SFT + When2Call DPO → GGUF (`Q4_K_M`)** tối ưu ch
 ```bash
 bash training/import_to_ollama.sh ~/Downloads/veraxus-coder-3b-q4_k_m.gguf veraxus-coder:3b
 ```
-Sau khi nạp xong, mở Veraxus (`streamlit run app.py`), chọn **Ollama (Local AI Offline)** và chọn model **`veraxus-coder:3b`** (nếu chưa import, hệ thống sẽ tự fallback an toàn về `qwen2.5-coder:3b`).
+Sau khi nạp xong, mở Veraxus (`streamlit run app.py`), chọn **Ollama (Local AI Offline)** và chọn model **`qwen2.5-coder:3b`** (mặc định đã xác minh) hoặc **`veraxus-coder:3b`** sau khi vượt qua A/B Regression Gate.
+
+## 4. Parity v2 Pipeline & Regression Gate Bắt buộc (Pillar 2 + 3)
+Để tránh *train–inference distribution shift*, *catastrophic forgetting* và *over-refusal* trên model 3B:
+- **Sinh tập Parity v2 (100% cùng `build_sql_prompt_parts()` runtime, RAW SQL output, loại sạch 120 câu hold-out):**
+  ```bash
+  python3 ml/data_gen/build_parity_v2_dataset.py
+  ```
+- **Cấu hình mặc định mới trong `ml/training/train_colab_l4.py`:** `data_dir=ml/training/datasets_v2`, `lora_rank=16`, SFT `learning_rate=8e-5`, DPO `learning_rate=5e-6`, `temperature=0.1`.
+- **Gate bắt buộc trước khi thay thế `qwen2.5-coder:3b`:**
+  ```bash
+  python3 scripts/eval_golden.py --provider ollama --model qwen2.5-coder:3b --output .runtime/golden_qwen25.json
+  python3 scripts/eval_golden.py --provider ollama --model veraxus-coder:3b --baseline .runtime/golden_qwen25.json
+  ```
+  Chỉ deploy khi gate trả **PASS** (`EX >= baseline`, `FRR` không tăng quá `+2%`, `TRR >= 90%`).

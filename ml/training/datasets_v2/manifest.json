@@ -1,0 +1,21 @@
+{
+  "parity_format": "raw_sql_compact_v2",
+  "prompt_builder": "server.llm.prompts.build_sql_prompt_parts(compact=True)",
+  "domains": [
+    "demo_chocolate",
+    "demo_yen_sao",
+    "ws:cafe_pho_viet",
+    "ws:nha_thuoc_an_tam",
+    "ws:vlxd_minh_phat"
+  ],
+  "golden_exclusions": 113,
+  "skipped_golden_leakage": 0,
+  "skipped_invalid_sql": 60,
+  "sft_train_count": 1610,
+  "sft_eval_count": 140,
+  "sft_train_unanswerable_ratio": 0.0621,
+  "dpo_pair_count": 360,
+  "dpo_anti_over_refusal_ratio": 0.7,
+  "dpo_true_refusal_ratio": 0.0806,
+  "zero_holdout_leakage": true
+}

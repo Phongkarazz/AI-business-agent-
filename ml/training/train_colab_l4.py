@@ -195,7 +195,7 @@ def write_ollama_modelfile(gguf_filename: str, out_path: pathlib.Path) -> None:
         'PARAMETER stop "<|im_start|>"\n'
         'PARAMETER stop "<|im_end|>"\n'
         'PARAMETER stop "<|endoftext|>"\n'
-        "PARAMETER temperature 0\n"
+        "PARAMETER temperature 0.1\n"
         "PARAMETER top_p 0.9\n"
         "PARAMETER num_ctx 8192\n"
     )
@@ -208,7 +208,7 @@ def train_and_export(
     data_dir: str | pathlib.Path = "training/datasets",
     out_dir: str | pathlib.Path = "training/outputs",
     max_seq_length: int = 3072,
-    lora_rank: int = 32,
+    lora_rank: int = 16,
     epochs_sft: int = 2,
     epochs_dpo: int = 1,
     skip_dpo: bool = False,
@@ -278,7 +278,7 @@ def train_and_export(
         "gradient_accumulation_steps": 8,
         "warmup_steps": sft_warmup_steps,
         "num_train_epochs": epochs_sft,
-        "learning_rate": 2e-4,
+        "learning_rate": 8e-5,
         "fp16": not use_bf16,
         "bf16": use_bf16,
         "logging_steps": 10,
@@ -345,7 +345,7 @@ def train_and_export(
             "gradient_accumulation_steps": 8,
             "warmup_steps": dpo_warmup_steps,
             "num_train_epochs": epochs_dpo,
-            "learning_rate": 1e-5,
+            "learning_rate": 5e-6,
             "beta": 0.1,
             "fp16": not use_bf16,
             "bf16": use_bf16,
@@ -412,10 +412,10 @@ def train_and_export(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Train Veraxus Stage 4 model on Colab L4 / CUDA GPU")
     parser.add_argument("--profile", choices=["3b", "7b"], default="3b")
-    parser.add_argument("--data-dir", default="training/datasets")
+    parser.add_argument("--data-dir", default="ml/training/datasets_v2")
     parser.add_argument("--out-dir", default="training/outputs")
     parser.add_argument("--max-seq-length", type=int, default=3072)
-    parser.add_argument("--lora-rank", type=int, default=32)
+    parser.add_argument("--lora-rank", type=int, default=16)
     parser.add_argument("--epochs-sft", type=int, default=2)
     parser.add_argument("--epochs-dpo", type=int, default=1)
     parser.add_argument("--skip-dpo", action="store_true")
