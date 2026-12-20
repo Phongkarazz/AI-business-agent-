@@ -13,6 +13,51 @@ from apps.web.ui.components import render_executive_kpi_cards
 from apps.web.visualization.charts import render_smart_chart
 from server.llm.agent_loop import run_agent_stream
 
+_TOOL_LABELS = {
+    "list_tables": (
+        ("Inspecting available tables", "Identified database tables"),
+        ("Kiểm tra danh sách bảng dữ liệu", "Đã xác định danh sách bảng"),
+    ),
+    "describe_table": (
+        ("Inspecting table schema", "Reviewed table schema"),
+        ("Đọc cấu trúc bảng & trường dữ liệu", "Đã kiểm tra cấu trúc bảng"),
+    ),
+    "run_sql_query": (
+        ("Querying database", "Retrieved query results"),
+        ("Truy vấn dữ liệu từ CSDL", "Đã truy vấn dữ liệu"),
+    ),
+    "run_python_analysis": (
+        ("Running statistical calculation", "Completed calculation"),
+        ("Tính toán & phân tích dữ liệu", "Đã hoàn tất tính toán"),
+    ),
+    "analyze_anomalies": (
+        ("Checking for anomalies", "Checked anomalies"),
+        ("Rà soát điểm bất thường", "Đã kiểm tra điểm bất thường"),
+    ),
+}
+
+
+def _tool_action_label(tool: str, is_en: bool, done: bool = False) -> str:
+    pair = _TOOL_LABELS.get(
+        tool,
+        (("Processing data", "Processed data"), ("Xử lý dữ liệu", "Đã xử lý dữ liệu")),
+    )
+    return pair[0 if is_en else 1][1 if done else 0]
+
+
+def _is_internal_agent_step(step_id: str, label: str) -> bool:
+    return str(step_id or "").startswith("agent_") or ("agent step" in str(label or "").lower())
+
+
+def _friendly_step_label(step_id: str, raw_label: str, *, is_en: bool, data_ready: bool) -> str:
+    sid = str(step_id or "").lower()
+    raw_low = str(raw_label or "").lower()
+    if sid == "insight" or "insight" in raw_low or "synth" in raw_low or data_ready:
+        return "Synthesizing insights & recommendations..." if is_en else "Đang tổng hợp phân tích & khuyến nghị..."
+    if sid == "query_exec" or "executing query" in raw_low:
+        return "Generating & running data query..." if is_en else "Đang sinh & thực thi truy vấn dữ liệu..."
+    return "Planning data query..." if is_en else "Đang lập kế hoạch truy vấn..."
+
 
 def _render_export_bar(df: Optional[pd.DataFrame], *, turn_id: str, is_en: bool) -> None:
     if df is None or df.empty:
@@ -189,48 +234,88 @@ def render_streaming_turn(
 
     pending_token_buf: List[str] = []
     insight_started = False
+    planning_logged = False
+    synth_logged = False
+    data_ready_seen = False
 
     try:
         for ev in event_gen:
             ev_type = ev.get("type")
             if ev_type == "step_start":
-                step_count += 1
-                lbl = ev.get("label") or ev.get("id") or "Step"
-                timeline_lines.append(f"• **{lbl}** ...")
-                _flush_timeline()
+                sid = str(ev.get("id") or "")
+                raw_lbl = str(ev.get("label") or "")
+                is_internal = _is_internal_agent_step(sid, raw_lbl)
+                friendly = _friendly_step_label(sid, raw_lbl, is_en=is_en, data_ready=data_ready_seen)
+                status_box.update(label=friendly, state="running", expanded=True)
+                if is_internal:
+                    if data_ready_seen and not synth_logged:
+                        step_count += 1
+                        synth_logged = True
+                        timeline_lines.append(f"• {friendly}")
+                        _flush_timeline()
+                    elif not data_ready_seen and not planning_logged:
+                        step_count += 1
+                        planning_logged = True
+                        timeline_lines.append(f"• {friendly}")
+                        _flush_timeline()
+                else:
+                    step_count += 1
+                    timeline_lines.append(f"• {friendly}")
+                    _flush_timeline()
             elif ev_type == "step_done":
                 ms = float(ev.get("ms") or 0.0)
-                summary = str(ev.get("summary") or "Done")
-                if timeline_lines:
-                    timeline_lines[-1] = f"✓ {summary} `({ms / 1000:.2f}s)`"
+                raw_sum = str(ev.get("summary") or "")
+                if "executed " in raw_sum.lower() and "tool" in raw_sum.lower():
+                    continue
+                if "final answer ready" in raw_sum.lower():
+                    summary = "Synthesized answer" if is_en else "Đã tổng hợp phân tích"
+                elif "query executed" in raw_sum.lower():
+                    summary = "Retrieved query results" if is_en else "Đã thực thi truy vấn dữ liệu"
                 else:
-                    timeline_lines.append(f"✓ {summary} `({ms / 1000:.2f}s)`")
+                    summary = raw_sum or ("Completed" if is_en else "Đã hoàn tất")
+                done_line = f"✓ {summary} `({ms / 1000:.2f}s)`"
+                if timeline_lines and timeline_lines[-1].startswith("• "):
+                    timeline_lines[-1] = done_line
+                else:
+                    timeline_lines.append(done_line)
                 _flush_timeline()
             elif ev_type == "tool_call":
                 tool = str(ev.get("tool") or "tool")
-                timeline_lines.append(f"  ↳ Calling `{tool}` ...")
+                running_lbl = _tool_action_label(tool, is_en, done=False)
+                status_box.update(label=f"{running_lbl}...", state="running", expanded=True)
+                line = f"• {running_lbl}..."
+                if timeline_lines and timeline_lines[-1].startswith("• ") and planning_logged and not data_ready_seen:
+                    timeline_lines[-1] = line
+                else:
+                    timeline_lines.append(line)
                 _flush_timeline()
             elif ev_type == "tool_result":
                 tool = str(ev.get("tool") or "tool")
                 ok_icon = "✓" if ev.get("ok") else "!"
                 ms = float(ev.get("ms") or 0.0)
-                summary = str(ev.get("summary") or "")
-                line = f"  {ok_icon} `{tool}` — {summary} `({ms:.0f}ms)`"
-                if timeline_lines and "Calling `" in timeline_lines[-1]:
+                done_lbl = _tool_action_label(tool, is_en, done=True)
+                summary = str(ev.get("summary") or "").strip()
+                suffix = f" — {summary}" if summary and summary.lower() != "ok" else ""
+                line = f"{ok_icon} {done_lbl}{suffix} `({ms / 1000:.2f}s)`"
+                if timeline_lines and timeline_lines[-1].startswith("• "):
                     timeline_lines[-1] = line
                 else:
                     timeline_lines.append(line)
                 _flush_timeline()
             elif ev_type == "retry":
                 reason = str(ev.get("reason") or "Retrying")
-                timeline_lines.append(f"↻ Retry #{ev.get('attempt', 1)}: {reason}")
+                retry_lbl = "Refining query" if is_en else "Đang tinh chỉnh lại truy vấn"
+                timeline_lines.append(f"↻ {retry_lbl}: {reason}")
                 _flush_timeline()
             elif ev_type == "data_ready":
+                data_ready_seen = True
                 latest_sql = ev.get("sql")
                 rows = ev.get("rows") or []
                 cols = ev.get("columns") or []
                 latest_df = pd.DataFrame(rows, columns=cols) if cols else pd.DataFrame(rows)
                 anomalies_info = ev.get("anomalies_info") or {}
+                synth_lbl = "Synthesizing insights & recommendations..." if is_en else "Đang tổng hợp phân tích & khuyến nghị..."
+                status_box.update(label=synth_lbl, state="running", expanded=True)
                 _render_layer2_data(
                     data_slot,
                     df=latest_df,
