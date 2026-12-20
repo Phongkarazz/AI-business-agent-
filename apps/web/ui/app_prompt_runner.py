@@ -11,6 +11,7 @@ from server.analytics.heuristics import (
     generate_categorized_starter_prompts,
     generate_dynamic_heuristic_prompts,
 )
+from apps.web.ui.branding import render_veraxus_logo_svg
 from apps.web.ui.components import (
     render_result,
     render_voice_input_button,

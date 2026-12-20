@@ -2,6 +2,7 @@
 
 import re
 import textwrap
+import pandas as pd
 import streamlit as st
 import server.llm.datamate_bridge
 from server.shared.i18n import t, get_current_language, set_current_language
@@ -10,6 +11,7 @@ from server.analytics.heuristics import (
     generate_starter_prompts,
     generate_categorized_starter_prompts,
     generate_dynamic_heuristic_prompts,
+    is_non_data_conversational,
 )
 from apps.web.ui.onboarding import render_onboarding
 from apps.web.ui.sidebar import render_main_sidebar
