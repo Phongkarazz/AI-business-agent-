@@ -269,6 +269,7 @@ def _print_summary(prompt_audit: List[Dict[str, Any]], providers: Dict[str, Dict
 def main() -> int:
     parser = argparse.ArgumentParser(description="Veraxus Tier 2 Prompt Audit & Agent Benchmark")
     parser.add_argument("--provider", choices=["auto", "gemini", "openrouter", "ollama", "mock"], default="auto")
+    parser.add_argument("--model", default="", help="Optional model name override for the selected provider")
     parser.add_argument("--prompt-audit", action="store_true", help="Run prompt size comparison (always included)")
     parser.add_argument("--limit", type=int, default=None, help="Limit number of benchmark queries")
     parser.add_argument("--output", default=str(_REPO_ROOT / ".runtime" / "benchmark_results.json"))
@@ -290,6 +291,8 @@ def main() -> int:
 
     for key in targets:
         client, prov_label, model = _build_client_for(key, providers.get(key, {}))
+        if args.model.strip():
+            model = args.model.strip()
         results.extend(run_benchmark_for_provider(key, client, prov_label, model, args.limit))
 
     out_path = pathlib.Path(args.output)
