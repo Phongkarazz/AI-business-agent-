@@ -151,7 +151,7 @@ FIX INSTRUCTIONS:
 1. If result returned 0 rows due to CURRENT_DATE(), NOW(), CURDATE() or overly strict date filtering: Anchor to `(SELECT MAX(date_col) FROM table_name)` or remove restrictive date filters to fetch real data!
 2. If 'Table or column doesn't exist': Carefully check the SCHEMA above and ONLY use tables and columns that exist in the Schema.
 3. If syntax error: Use `COUNT(*)`, ensure balanced parentheses ().
-4. If the requested metric/column truly does not exist in the schema, do NOT fabricate SQL — return `UNANSWERABLE: <concise reason>`. Otherwise return ONLY the single corrected raw SQL query (starting with SELECT or WITH). No markdown, no comments, no explanations."""
+4. If a `no such column` error occurs on one table, first check whether that column exists in a related table in the SCHEMA (e.g., JOIN product/employee/customer tables) before concluding `UNANSWERABLE:`. If the requested metric/column truly does not exist anywhere in the schema, return `UNANSWERABLE: <concise reason>`. Otherwise return ONLY the single corrected raw SQL query (starting with SELECT or WITH). No markdown, no comments, no explanations."""
 
     return f"""Bạn là chuyên gia SQL. Câu lệnh SQL bạn vừa sinh ra CẦN ĐƯỢC ĐIỀU CHỈNH LẠI trên {dialect}.
 
@@ -177,7 +177,7 @@ HƯỚNG DẪN ĐIỀU CHỈNH BẮT BUỘC:
 2. BẢNG EMPLOYEES: Không có cột dept_no! BẮT BUỘC JOIN qua dept_emp de: `FROM employees e JOIN dept_emp de ON e.emp_no = de.emp_no JOIN departments d ON de.dept_no = d.dept_no JOIN salaries s ON e.emp_no = s.emp_no`.
 3. Nếu ở mục QUY TẮC & MẪU SQL CHUẨN hoặc CHỈ DẪN TRỰC TIẾP ở trên có mẫu cú pháp chuẩn (kể cả CTE `WITH ...`), BẮT BUỘC tuân thủ đúng cấu trúc mẫu đó!
 4. Nếu kết quả trả về 0 dòng dữ liệu do dùng CURRENT_DATE(), NOW(), CURDATE() hoặc lọc thời gian quá chặt: Hãy thay thế bằng `(SELECT MAX(date_col) FROM table_name)` làm mốc ngày gần nhất hoặc bỏ điều kiện lọc thời gian để lấy dữ liệu thực tế!
-5. Nếu thông báo hoặc schema xác nhận cột/chỉ số người dùng yêu cầu KHÔNG tồn tại trong CSDL này, TUYỆT ĐỐI KHÔNG bịa SQL — trả về đúng 1 dòng `UNANSWERABLE: <lý do>`. Ngược lại, CHỈ TRẢ VỀ DUY NHẤT CÂU SQL THUẦN (bắt đầu bằng chữ SELECT hoặc WITH), không giải thích, không thêm comment."""
+5. Nếu lỗi `no such column` trên 1 bảng, hãy kiểm tra xem cột đó có nằm ở bảng liên kết khác trong SCHEMA (VD: JOIN sang bảng sản phẩm/nhân viên/khách hàng) trước khi kết luận `UNANSWERABLE:`. Chỉ trả về `UNANSWERABLE: <lý do>` khi cột/chỉ số thực sự không tồn tại ở bất kỳ bảng nào. Ngược lại, CHỈ TRẢ VỀ DUY NHẤT CÂU SQL THUẦN (bắt đầu bằng chữ SELECT hoặc WITH), không giải thích, không thêm comment."""
 
 
 def build_self_check_prompt(schema_context: str, user_query: str, sql_query: str, sample_str: str, lang: str = "vi") -> str:

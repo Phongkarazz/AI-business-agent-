@@ -227,7 +227,8 @@ def render_app_workspace() -> None:
         # Chỉ hiển thị chat_input ở chân trang khi ĐÃ CÓ lịch sử trò chuyện hoặc đang ở chế độ Chat
         user_input = None
         if has_active_conversation and view_mode == "chat":
-            user_input = st.chat_input(" Ask Veraxus...")
+            chat_placeholder = "Ask Veraxus..." if st.session_state.get("lang", "vi") == "en" else "Hỏi Veraxus..."
+            user_input = st.chat_input(chat_placeholder)
 
         prompt_to_run = pending_prompt or user_input
 

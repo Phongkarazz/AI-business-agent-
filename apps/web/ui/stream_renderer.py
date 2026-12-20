@@ -81,10 +81,28 @@ def _render_layer2_data(
             except Exception:
                 pass
             if len(df) >= 2 and len(df.columns) >= 2:
+                chart_fig = None
                 try:
-                    render_smart_chart(df, "Tự động", f"stream_{turn_id}", user_query=user_query)
+                    chart_fig = render_smart_chart(df, "Tự động", f"stream_{turn_id}", user_query=user_query)
                 except Exception:
-                    pass
+                    chart_fig = None
+                if chart_fig is None and len(df) <= 20:
+                    try:
+                        import plotly.express as px
+
+                        cat_cols = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
+                        num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
+                        if cat_cols and num_cols:
+                            fb_fig = px.bar(
+                                df.head(15),
+                                x=cat_cols[0],
+                                y=num_cols[0],
+                                template="plotly_dark",
+                            )
+                            fb_fig.update_layout(height=320, margin=dict(l=20, r=20, t=24, b=20))
+                            st.plotly_chart(fb_fig, use_container_width=True, key=f"stream_fb_{turn_id}")
+                    except Exception:
+                        pass
             st.dataframe(df.head(100), use_container_width=True, hide_index=True)
         if sql:
             with st.expander("Technical Details (SQL)" if is_en else "Chi tiết Kỹ thuật (SQL)", expanded=False):

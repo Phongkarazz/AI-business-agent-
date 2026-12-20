@@ -178,7 +178,8 @@ def run_benchmark_for_provider(key: str, client: Any, provider_label: str, model
         eng, schema_txt = engines[src]
 
         t0 = time.perf_counter()
-        ttft_ms: Optional[float] = None
+        first_event_ms: Optional[float] = None
+        first_token_ms: Optional[float] = None
         data_ready_ms: Optional[float] = None
         tool_calls = 0
         sql_ok = False
@@ -200,8 +201,10 @@ def run_benchmark_for_provider(key: str, client: Any, provider_label: str, model
             ):
                 et = ev.get("type")
                 elapsed = (time.perf_counter() - t0) * 1000
-                if ttft_ms is None and et in ("token", "step_start"):
-                    ttft_ms = round(elapsed, 1)
+                if first_event_ms is None and et in ("step_start", "tool_call", "data_ready", "token"):
+                    first_event_ms = round(elapsed, 1)
+                if et == "token" and first_token_ms is None:
+                    first_token_ms = round(elapsed, 1)
                 if et == "tool_call":
                     tool_calls += 1
                 elif et == "data_ready":
@@ -228,7 +231,9 @@ def run_benchmark_for_provider(key: str, client: Any, provider_label: str, model
             "id": item["id"],
             "category": item["category"],
             "expect_unanswerable": item["expect_unanswerable"],
-            "ttft_ms": ttft_ms,
+            "first_event_ms": first_event_ms,
+            "first_token_ms": first_token_ms,
+            "ttft_ms": first_token_ms,
             "data_ready_ms": data_ready_ms,
             "total_ms": total_ms,
             "tool_calls": tool_calls,
@@ -255,10 +260,10 @@ def _print_summary(prompt_audit: List[Dict[str, Any]], providers: Dict[str, Dict
     if results:
         label = "MOCK (synthetic, not live LLM)" if is_mock else "Live Benchmark"
         print(f"\n## {label} Results")
-        print("| Provider | ID | Category | TTFT ms | Data ms | Total ms | Tools | SQL OK | Rows | Refusal OK | Error |")
-        print("|---|---|---|---:|---:|---:|---:|---|---:|---|---|")
+        print("| Provider | ID | Category | Event ms | Token ms | Data ms | Total ms | Tools | SQL OK | Rows | Refusal OK | Error |")
+        print("|---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|")
         for r in results:
-            print(f"| {r['provider']} | {r['id']} | {r['category']} | {r['ttft_ms']} | {r['data_ready_ms']} | {r['total_ms']} | {r['tool_calls']} | {r['sql_ok']} | {r['row_count']} | {r['refused_correctly']} | {r['error']} |")
+            print(f"| {r['provider']} | {r['id']} | {r['category']} | {r['first_event_ms']} | {r['first_token_ms']} | {r['data_ready_ms']} | {r['total_ms']} | {r['tool_calls']} | {r['sql_ok']} | {r['row_count']} | {r['refused_correctly']} | {r['error']} |")
 
 
 def main() -> int:

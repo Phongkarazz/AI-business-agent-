@@ -232,9 +232,25 @@ def _sp_sp_sp_evaluate_execution_s2_b1_s4(*, actionable_feedbacks=None, asked_ex
             "MUST SELECT Month, [Entity], SUM(s.Amount) AS TotalSales, GROUP BY Month, [Entity] ORDER BY Month ASC for multi-line trend chart!"
         )
 
+    # Kiểm tra 2.15b: Kết quả tổng hợp trả về 1 ô NULL (do WHERE lọc sai giá trị phân loại/trạng thái)
+    if len(df.columns) == 1 and df.iloc[:, 0].isna().all():
+        criteria["semantic_alignment"]["passed"] = False
+        msg = (
+            "Kết quả tổng hợp trả về NULL (không có dòng nào khớp điều kiện lọc WHERE). Hãy kiểm tra lại giá trị thực tế trong SCHEMA hoặc bỏ điều kiện WHERE quá chặt."
+            if not is_en
+            else "Aggregated result returned NULL (no rows matched the WHERE filter). Check actual sample values in SCHEMA or remove overly strict WHERE conditions."
+        )
+        criteria["semantic_alignment"]["detail"] = msg
+        fails.append(msg)
+        actionable_feedbacks.append(
+            "Bỏ điều kiện WHERE không khớp giá trị thực tế trong SCHEMA (hoặc đối chiếu đúng nhãn trong SCHEMA trước khi lọc) rồi chạy lại hàm tổng hợp!"
+            if not is_en
+            else "Remove overly strict WHERE filters that do not match actual SCHEMA values (or match exact sample values) and re-run the aggregate!"
+        )
     # Kiểm tra 2.16: Người dùng hỏi đối tượng gắn với chỉ số (doanh thu, số lượng, lương, công nợ...) nhưng kết quả chỉ trả về 1 cột tên đối tượng mà thiếu cột số liệu
-    if (
+    elif (
         len(df.columns) == 1
+        and not df.iloc[:, 0].isna().all()
         and not pd.api.types.is_numeric_dtype(df.iloc[:, 0])
         and any(
             k in q_low

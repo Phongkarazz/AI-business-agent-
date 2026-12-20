@@ -112,6 +112,8 @@ CORE RULES (MANDATORY):
    - ONLY use tables, views, and columns present in the SCHEMA above. Never invent tables/columns from other domains.
    - If the requested metric, dimension, or attribute does NOT exist in the schema, do NOT fabricate SQL or drop the constraint. Return strictly one line:
      `UNANSWERABLE: <concise reason naming the missing column/data>`
+   - IMPORTANT: NEVER return `UNANSWERABLE:` if the metric can be computed from existing tables/columns (e.g., headcount via `COUNT(DISTINCT people.SPID)`, revenue via `SUM(sales.Amount)` or `SUM(don_hang.tong_tien)`, monthly anomalies via `GROUP BY` month + `SUM`, or joining a dimension table such as `san_pham` for product names).
+   - When filtering status/category columns (`trang_thai`, `Status`, `Team`, etc.), use ONLY exact values present in the SCHEMA or omit unnecessary filters.
 {static_rules}
 2. HISTORICAL DATES: Anchor relative dates to `(SELECT MAX(date_col) FROM table_name)` — never `CURRENT_DATE()`/`NOW()`.
 3. ACCURACY & STRUCTURE:
@@ -135,6 +137,8 @@ QUY TẮC BẮT BUỘC:
    - CHỈ dùng bảng, view và cột có thật trong SCHEMA ở trên. Cấm bịa bảng/cột từ domain khác.
    - Nếu câu hỏi yêu cầu thuộc tính/chỉ số KHÔNG CÓ trong schema (độ tuổi, giới tính, hoàn trả, chiết khấu, tồn kho, phí ship khi thiếu cột), TUYỆT ĐỐI KHÔNG bỏ điều kiện hay bịa SQL; trả về đúng 1 dòng:
      `UNANSWERABLE: Dữ liệu hiện tại không có cột/thông tin về <khái niệm còn thiếu>.`
+   - QUAN TRỌNG: KHÔNG BAO GIỜ trả `UNANSWERABLE:` nếu chỉ số có thể tính từ các bảng/cột sẵn có (VD: đếm nhân viên từ `people.SPID`, doanh thu từ `sales.Amount` hoặc `don_hang.tong_tien`, tìm tháng bất thường bằng `GROUP BY` tháng và `SUM` doanh thu, hoặc `JOIN` sang bảng danh mục như `san_pham` để lấy tên sản phẩm).
+   - Khi lọc cột phân loại/trạng thái (`trang_thai`, `Status`, `Team`...), chỉ lọc đúng giá trị có trong SCHEMA hoặc không tự bịa điều kiện lọc thừa.
 {static_rules}
 2. THỜI GIAN LỊCH SỬ: Neo mốc tương đối vào `(SELECT MAX(date_col) FROM table_name)`, KHÔNG dùng `CURRENT_DATE()`/`CURDATE()`/`NOW()`.
 3. CÚ PHÁP & CẤU TRÚC CHUẨN:

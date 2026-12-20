@@ -348,7 +348,8 @@ def execute_prompt_turn(
 
         # Turn-1 fix: when skipping full-page st.rerun(), mount chat_input once if it wasn't mounted yet
         if not has_active_conversation and view_mode == "chat":
-            follow_input = st.chat_input(" Ask Veraxus...")
+            chat_placeholder = "Ask Veraxus..." if st.session_state.get("lang", "vi") == "en" else "Hỏi Veraxus..."
+            follow_input = st.chat_input(chat_placeholder)
             if follow_input and follow_input.strip():
                 st.session_state["pending_prompt"] = follow_input.strip()
                 st.rerun()

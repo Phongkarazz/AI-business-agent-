@@ -100,6 +100,24 @@ class TestPromptOptimization(unittest.TestCase):
             self.assertEqual(len(data.get("prompt_audit", [])), 2)
             self.assertEqual(len(data.get("results", [])), 4)
             self.assertTrue(all(r.get("sql_ok") for r in data["results"]))
+            self.assertTrue(all("first_token_ms" in r and "first_event_ms" in r for r in data["results"]))
+
+    def test_evaluator_flags_null_aggregate_instead_of_missing_metric(self) -> None:
+        import pandas as pd
+        from server.llm.evaluator import evaluate_execution
+
+        df_null = pd.DataFrame({"DoanhThu": [None]})
+        ev = evaluate_execution(
+            user_query="Tổng doanh thu của cửa hàng là bao nhiêu?",
+            sql_query="SELECT SUM(tong_tien) AS DoanhThu FROM don_hang WHERE trang_thai = 'Đã giao'",
+            df=df_null,
+            schema_context="Table don_hang (tong_tien, trang_thai)",
+            lang="vi",
+        )
+        detail = str((ev.get("criteria") or {}).get("semantic_alignment", {}).get("detail", ""))
+        self.assertFalse(ev["criteria"]["semantic_alignment"]["passed"])
+        self.assertIn("NULL", detail)
+        self.assertNotIn("chỉ trả về 1 cột tên đối tượng", detail)
 
 
 if __name__ == "__main__":
