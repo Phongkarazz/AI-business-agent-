@@ -141,7 +141,7 @@ Yêu cầu: Viết sắc sảo, ngôn từ chuẩn mực tư vấn chiến lư�
         )
 
     # 0.09b Bộ lọc câu nói ngoài phạm vi cho chế độ Legacy (không có DataMate knowledge)
-    if is_non_data_conversational(user_query, schema_context=schema_context):
+    if not kwargs.get("chat_history") and is_non_data_conversational(user_query, schema_context=schema_context):
         result["explanation"] = (
             "💡 **Thông báo từ Trợ lý:** Câu hỏi của bạn nằm ngoài phạm vi cơ sở dữ liệu doanh nghiệp hiện tại. "
             "Tôi là Trợ lý Dữ liệu Kinh doanh, chuyên hỗ trợ phân tích các thông tin về bán hàng, sản phẩm, nhân sự, đơn hàng và khách hàng.\n\n"

@@ -25,6 +25,7 @@ from server.llm.agent_prompts import (
     build_followups as _build_followups,
     chunk_text as _chunk_text,
 )
+from server.llm.history import build_openai_history_messages
 from server.llm.streaming import call_llm_stream
 from server.llm.tools import AgentToolbox, OPENAI_TOOLS_SCHEMA
 
@@ -56,10 +57,12 @@ def _run_native_tool_loop(
     deadline: float,
     t0: float,
     max_steps: int = 5,
+    chat_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[Dict[str, Any]]:
     sys_prompt = _SYSTEM_PROMPT_EN if lang == "en" else _SYSTEM_PROMPT_VI
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": sys_prompt},
+        *build_openai_history_messages(chat_history),
         {"role": "user", "content": f"Dialect: {toolbox.dialect}\nQuestion: {user_query}"},
     ]
     data_emitted = False
@@ -214,6 +217,7 @@ def _run_fallback_stream(
     asked_queries: Optional[List[str]],
     deadline: float,
     t0: float,
+    chat_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[Dict[str, Any]]:
     from server.llm.agent import run_agent
 
@@ -228,6 +232,7 @@ def _run_fallback_stream(
         schema_context=schema_context,
         dialect=dialect,
         enable_self_check=False,
+        chat_history=chat_history,
         enable_auto_insights=False,
         lang=lang,
         datamate_knowledge=datamate_knowledge,
@@ -294,6 +299,7 @@ def run_agent_stream(
     enable_auto_insights: bool = True,
     asked_queries: Optional[List[str]] = None,
     deadline_seconds: float = 45.0,
+    chat_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[Dict[str, Any]]:
     """Run hybrid Veraxus AI Agent emitting JSON-safe lifecycle, tool, data, token, and done events."""
     t0 = time.perf_counter()
@@ -301,7 +307,7 @@ def run_agent_stream(
     use_native = (
         should_use_native_tool_loop(provider, model_name, client)
         and engine is not None
-        and not is_non_data_conversational(user_query)
+        and (bool(chat_history) or not is_non_data_conversational(user_query, schema_context=schema_context))
     )
     if use_native:
         toolbox = AgentToolbox(
@@ -336,6 +342,7 @@ def run_agent_stream(
                     deadline=deadline,
                     t0=t0,
                     followups_fn=_build_followups,
+                    chat_history=chat_history,
                 )
             else:
                 loop_iter = _run_native_tool_loop(
@@ -349,6 +356,7 @@ def run_agent_stream(
                     asked_queries=asked_queries,
                     deadline=deadline,
                     t0=t0,
+                    chat_history=chat_history,
                 )
             for ev in loop_iter:
                 emitted_any = True
@@ -371,6 +379,7 @@ def run_agent_stream(
                     asked_queries=asked_queries,
                     deadline=deadline,
                     t0=t0,
+                    chat_history=chat_history,
                 )
                 return
             yield ev_error("AGENT_ERROR", str(exc), recoverable=False)
@@ -390,4 +399,5 @@ def run_agent_stream(
         asked_queries=asked_queries,
         deadline=deadline,
         t0=t0,
+        chat_history=chat_history,
     )

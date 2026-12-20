@@ -184,6 +184,7 @@ def render_streaming_turn(
         enable_auto_insights=enable_insights,
         asked_queries=asked_queries,
         deadline_seconds=deadline_s,
+        chat_history=list(st.session_state.get("history") or [])[-4:],
     )
 
     pending_token_buf: List[str] = []

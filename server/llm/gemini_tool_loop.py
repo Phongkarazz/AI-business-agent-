@@ -98,16 +98,24 @@ def run_gemini_native_tool_loop(
     t0: float,
     followups_fn: Callable[..., List[str]],
     max_steps: int = 5,
+    chat_history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[Dict[str, Any]]:
     """Run Gemini native function-calling loop with instant data_ready and live token streaming."""
     from google.genai import types
+    from server.llm.history import format_history_block
 
     clean_model = _normalize_gemini_model(model_name)
     tool_obj = _build_gemini_tool_declarations(types)
+    hist_block = format_history_block(chat_history, lang=lang)
+    initial_user_text = (
+        f"{hist_block}\n\nDialect: {toolbox.dialect}\nQuestion: {user_query}"
+        if hist_block
+        else f"Dialect: {toolbox.dialect}\nQuestion: {user_query}"
+    )
     contents: List[Any] = [
         types.Content(
             role="user",
-            parts=[types.Part.from_text(text=f"Dialect: {toolbox.dialect}\nQuestion: {user_query}")],
+            parts=[types.Part.from_text(text=initial_user_text)],
         )
     ]
 

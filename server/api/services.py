@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pathlib
 import time
-from typing import Any, Dict, Iterator, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from server.database.business_upload import build_datamate_workspace_engine
 from server.database.crm_queries import detect_dashboard_domain, discover_generic_database_schema
@@ -85,6 +85,7 @@ def execute_query_turn(
     provider: str = "",
     model_name: str = "",
     enable_auto_insights: bool = True,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Run one analytics turn through server.llm.agent.run_agent with timing telemetry."""
     t0 = time.perf_counter()
@@ -120,6 +121,7 @@ def execute_query_turn(
         enable_auto_insights=enable_auto_insights,
         lang=lang,
         datamate_knowledge=know,
+        chat_history=history,
     )
     df = raw.get("df")
     rows = df.head(200).to_dict(orient="records") if (df is not None and hasattr(df, "to_dict")) else []
@@ -171,6 +173,7 @@ def stream_query_turn(
     provider: str = "",
     model_name: str = "",
     enable_auto_insights: bool = True,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Iterator[str]:
     """Yield SSE-formatted agent events for POST /api/v1/query/stream with clean teardown."""
     engine, know = resolve_engine(source)
@@ -188,6 +191,7 @@ def stream_query_turn(
         lang=lang,
         datamate_knowledge=know,
         enable_auto_insights=enable_auto_insights,
+        chat_history=history,
     )
     try:
         for ev in stream_gen:

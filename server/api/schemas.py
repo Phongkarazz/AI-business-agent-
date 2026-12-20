@@ -24,6 +24,14 @@ class SchemaResponse(BaseModel):
     elapsed_ms: float = 0.0
 
 
+class ChatTurnItem(BaseModel):
+    query: str = Field(..., min_length=1, max_length=2000)
+    sql: Optional[str] = None
+    columns: List[str] = Field(default_factory=list)
+    row_count: int = 0
+    summary: str = ""
+
+
 class QueryRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     source: str = Field(default="demo_chocolate", description="demo_chocolate | demo_yen_sao | workspace:<name>")
@@ -31,6 +39,7 @@ class QueryRequest(BaseModel):
     provider: str = Field(default="")
     model_name: str = Field(default="")
     enable_auto_insights: bool = True
+    history: List[ChatTurnItem] = Field(default_factory=list, max_length=10)
 
 
 class QueryResponse(BaseModel):

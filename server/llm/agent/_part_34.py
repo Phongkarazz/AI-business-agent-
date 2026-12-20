@@ -207,7 +207,12 @@ def _sp_run_agent_s2(*, _maybe_abstain_response=None, _return_unanswerable=None,
     from server.llm.datamate_bridge import augment_vietnamese_query_with_temporal
     prompt_user_query = augment_vietnamese_query_with_temporal(user_query)
     sys_prompt, usr_prompt = build_sql_prompt_parts(
-        effective_schema, dialect, prompt_user_query, lang=lang, compact=True
+        effective_schema,
+        dialect,
+        prompt_user_query,
+        lang=lang,
+        compact=True,
+        chat_history=(kwargs or {}).get("chat_history"),
     )
     is_simple_direct = str((plan or {}).get("complexity", "")).upper() in ("SIMPLE", "DIRECT", "LOW")
     sql_query, err = call_llm(

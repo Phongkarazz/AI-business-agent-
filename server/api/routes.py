@@ -57,6 +57,7 @@ def api_run_query(payload: QueryRequest) -> QueryResponse:
             provider=payload.provider,
             model_name=payload.model_name,
             enable_auto_insights=payload.enable_auto_insights,
+            history=[h.model_dump() for h in payload.history],
         )
         return QueryResponse(**result)
     except FileNotFoundError as exc:
@@ -79,6 +80,7 @@ def api_stream_query(payload: QueryRequest) -> StreamingResponse:
             provider=payload.provider,
             model_name=payload.model_name,
             enable_auto_insights=payload.enable_auto_insights,
+            history=[h.model_dump() for h in payload.history],
         )
         return StreamingResponse(
             gen,
