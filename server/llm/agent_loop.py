@@ -79,7 +79,8 @@ def _run_native_tool_loop(
 
     for step_idx in range(1, max_steps + 1):
         if time.monotonic() >= deadline:
-            yield ev_error("DEADLINE_EXCEEDED", "Agent reached request time budget.", recoverable=False)
+            if not data_emitted:
+                yield ev_error("DEADLINE_EXCEEDED", "Agent reached request time budget.", recoverable=False)
             break
 
         yield ev_step_start(f"agent_{step_idx}", f"Agent step {step_idx}/{max_steps}", step_idx, max_steps)

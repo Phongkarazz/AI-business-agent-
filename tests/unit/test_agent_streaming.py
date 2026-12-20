@@ -236,6 +236,41 @@ class TestAgentToolboxAndLoop(unittest.TestCase):
         self.assertIn("gemini-3.7-flash", calls)
         self.assertIn("gemini-3.5-flash-lite", calls)
 
+    def test_gemini_deadline_after_data_ready_does_not_emit_error(self) -> None:
+        from unittest.mock import patch
+
+        class _SingleStepGeminiModels:
+            def generate_content(self, **kwargs):
+                fc = SimpleNamespace(
+                    name="run_sql_query",
+                    args={"sql": "SELECT name, revenue FROM products ORDER BY revenue DESC"},
+                )
+                return SimpleNamespace(function_calls=[fc], candidates=[], text="")
+
+            def generate_content_stream(self, **kwargs):
+                return iter([SimpleNamespace(text="Done.")])
+
+        fake_gemini = SimpleNamespace(models=_SingleStepGeminiModels())
+        ticks = iter([0.0, 0.0, float("inf"), float("inf")])
+        with patch("server.llm.gemini_tool_loop.time.monotonic", side_effect=lambda: next(ticks, float("inf"))):
+            events = list(
+                run_agent_stream(
+                    user_query="Top products by revenue?",
+                    client=fake_gemini,
+                    provider="Gemini (Google)",
+                    model_name="gemini-3.7-flash",
+                    engine=self.engine,
+                    schema_context="Table products (name, revenue)",
+                    dialect="SQLite",
+                    lang="en",
+                    deadline_seconds=45.0,
+                )
+            )
+        ev_types = [e["type"] for e in events]
+        self.assertIn("data_ready", ev_types)
+        self.assertNotIn("error", ev_types)
+        self.assertEqual(ev_types[-1], "done")
+
 
 if __name__ == "__main__":
     unittest.main()

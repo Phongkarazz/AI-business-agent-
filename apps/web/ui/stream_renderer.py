@@ -134,7 +134,7 @@ def render_streaming_turn(
     know = st.session_state.get("datamate_knowledge")
     enable_insights = bool(st.session_state.get("enable_auto_insights", True))
     client = st.session_state.get("client")
-    deadline_s = 60.0 if "ollama" in provider.lower() else 45.0
+    deadline_s = 60.0 if "ollama" in provider.lower() else 75.0
 
     timeline_lines: List[str] = []
     latest_df: Optional[pd.DataFrame] = None
@@ -279,7 +279,7 @@ def render_streaming_turn(
 
     total_s = max(0.01, time.perf_counter() - t_start)
     final_result.setdefault("timings", {})["total_ms"] = round(total_s * 1000, 1)
-    if had_error and not final_result.get("error"):
+    if had_error and (latest_df is None or latest_df.empty) and not final_result.get("error"):
         final_result["error"] = error_msg
 
     if had_error and latest_df is None:
