@@ -294,8 +294,32 @@ def render_streaming_turn(
         )
         status_box.update(label=done_label, state="complete", expanded=False)
 
-    with followup_slot.container():
-        _render_export_bar(latest_df, turn_id=turn_id, is_en=is_en)
-        _render_followup_chips(followups, turn_id=turn_id, is_en=is_en)
+    final_result["query"] = prompt_to_run
+    final_result["lang"] = active_lang
+
+    if latest_df is not None and not latest_df.empty:
+        data_slot.empty()
+        insight_slot.empty()
+        with followup_slot.container():
+            try:
+                from apps.web.ui.components import render_result
+
+                render_result(final_result, turn_id=f"res_{turn_id}")
+            except Exception:
+                _render_layer2_data(
+                    data_slot,
+                    df=latest_df,
+                    sql=latest_sql,
+                    user_query=prompt_to_run,
+                    turn_id=turn_id,
+                    is_en=is_en,
+                )
+                if full_stream_text:
+                    insight_slot.markdown(full_stream_text)
+                _render_export_bar(latest_df, turn_id=turn_id, is_en=is_en)
+                _render_followup_chips(followups, turn_id=turn_id, is_en=is_en)
+    else:
+        with followup_slot.container():
+            _render_followup_chips(followups, turn_id=turn_id, is_en=is_en)
 
     return final_result
