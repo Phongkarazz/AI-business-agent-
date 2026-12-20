@@ -1,0 +1,116 @@
+name: CD — Release & Deploy to Streamlit Cloud
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref (tag or branch) to deploy to Streamlit Cloud (main)"
+        required: false
+        default: "develop"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: streamlit-release-deploy
+  cancel-in-progress: false
+
+jobs:
+  test-gate:
+    name: Pre-Release Test Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-server.txt
+            requirements-web.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile check
+        run: python -m compileall -q app.py server apps ml scripts tests
+
+      - name: Run full test suite
+        run: |
+          python - <<'PY'
+          import pathlib, subprocess, sys
+          test_files = sorted(pathlib.Path("tests").rglob("test_*.py"))
+          failed = []
+          for tf in test_files:
+              proc = subprocess.run([sys.executable, "-m", "unittest", str(tf)], capture_output=True, text=True)
+              tag = "PASS" if proc.returncode == 0 else "FAIL"
+              print(f"[{tag}] {tf}")
+              if proc.returncode != 0:
+                  failed.append((str(tf), proc.stderr[-800:]))
+          if failed:
+              for f, err in failed:
+                  print(f"\n--- {f} ---\n{err}")
+              sys.exit(1)
+          print(f"\nAll {len(test_files)} test files passed.")
+          PY
+
+  deploy-streamlit:
+    name: Promote to main for Streamlit Cloud
+    needs: test-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Promote release commit to 'main' (triggers Streamlit Cloud auto-deploy)
+        run: |
+          git push origin HEAD:refs/heads/main --force-with-lease || git push origin HEAD:refs/heads/main --force
+
+      - name: Create GitHub Release (when triggered by tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --generate-notes --title "Veraxus $TAG"
+          fi
+
+      - name: Post-deploy Streamlit health check
+        env:
+          STREAMLIT_URL: ${{ vars.STREAMLIT_APP_URL || 'https://veraxus-agent.streamlit.app' }}
+        run: |
+          echo "Waiting 20s for Streamlit Cloud to pick up 'main' branch..."
+          sleep 20
+          HEALTH_URL="${STREAMLIT_URL%/}/_stcore/health"
+          echo "Checking $HEALTH_URL"
+          for i in 1 2 3 4 5; do
+            if curl -fsS --max-time 15 "$HEALTH_URL"; then
+              echo ""
+              echo "Streamlit app is healthy!"
+              exit 0
+            fi
+            echo "Retry $i/5 in 15s..."
+            sleep 15
+          done
+          echo "::warning::Health endpoint did not respond within timeout; verify deployment status in Streamlit Cloud dashboard."
