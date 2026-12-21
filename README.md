@@ -1,119 +1,132 @@
-# Veraxus — Trợ lý AI Phân tích Excel & Dữ liệu Kinh doanh cho SME Việt Nam
+# Veraxus — Autonomous AI Business Analytics Assistant for Vietnamese SMEs
 
-Bản dùng thử trực tuyến: https://veraxus-agent.streamlit.app/
+**Veraxus** turns messy Excel workbooks, POS exports (`KiotViet`, `Sapo`, `MISA`), and `SQLite`/`MySQL` databases into verified business answers, adaptive dashboards, anomaly alerts, and time-series forecasts — asked in plain Vietnamese or English, without writing SQL or exposing raw ledgers to the cloud.
 
-**Veraxus** giúp chủ cửa hàng, hộ kinh doanh và doanh nghiệp nhỏ & vừa (F&B, Nhà thuốc, Vật liệu xây dựng, Bán lẻ, Sổ thu chi) kết nối trực tiếp file **Excel (`.xlsx`)**, **CSV** xuất từ phần mềm bán hàng/kế toán (KiotViet, Sapo, MISA...) hoặc cơ sở dữ liệu (**SQLite / MySQL**), rồi đặt câu hỏi bằng **tiếng Việt tự nhiên** (gõ tay hoặc giọng nói) để nhận:
+**Live Demo:** [https://veraxus-agent.streamlit.app/](https://veraxus-agent.streamlit.app/) · **Repository:** [Phongkarazz/AI-business-agent-](https://github.com/Phongkarazz/AI-business-agent-)
 
-- Bảng số liệu được **tính toán và kiểm chứng** trên dữ liệu thật (**không bịa số**).
-- **Biểu đồ tương tác**, bảng tổng quan tự động thích ứng (**Adaptive Dashboard**), **cảnh báo bất thường** và **dự báo xu hướng**.
-- Xuất báo cáo **CSV / Excel / PDF** và gửi thẳng qua **Telegram Bot** hoặc **Email**.
-
-Người dùng làm việc hoàn toàn bằng tiếng Việt trên file Excel/sổ bán hàng quen thuộc, không cần biết SQL hay Power BI. Toàn bộ câu lệnh SQL chạy ngầm như một lớp tính toán & đối soát chặt chẽ để AI không ước lượng hay tự bịa số liệu (kế toán hoặc bộ phận kỹ thuật vẫn có thể mở xem và chỉnh lại câu truy vấn đối soát khi cần).
+![Veraxus Adaptive Dashboard on a 90,357-row Vietnamese retail dataset](docs/screenshots/02_adaptive_dashboard.png)
 
 ---
 
-## Các vấn đề cốt lõi Veraxus giải quyết
+## Why Veraxus (Business Impact)
 
-1. **Đọc trực tiếp file Excel nhiều sheet / nhiều định dạng (`datamate/loader.py`)**
-   - Xử lý sổ nhiều sheet, ô gộp (merged cells), tiêu đề nhiều dòng, bảng lịch sử chia kỳ theo `source_sheet`, định dạng ngày hỗn hợp (`dd/mm/yyyy`, Excel serial date).
-   - Tự động giữ số `0` đầu của số điện thoại (`09xx...`), nhận diện dòng tiền âm/dương của sao kê ngân hàng & ví điện tử (`so_tien < 0`), và đọc file quy ước `README.md` riêng của từng cửa hàng.
-2. **Kiến trúc 5 tầng kiểm định chống bịa số (SQL-First + Python Sandbox)**
-   - **Tiền kiểm (When2Call / Preflight Refusal)**: Tự từ chối trung thực và chỉ rõ trường còn thiếu nếu câu hỏi yêu cầu chỉ số không có trong dữ liệu (ví dụ: hỏi biên lợi nhuận khi bảng chỉ có giá bán) hoặc nằm ngoài khoảng ngày thực tế.
-   - **Hậu kiểm 16+ quy tắc nghiệp vụ SME & kiểm tra giá trị**: Tự động loại đơn hủy/đơn trả, chống đếm trùng dòng chi tiết đơn hàng (`COUNT(DISTINCT ma_don)`), chống nhân trùng `so_luong * thanh_tien`, xử lý xếp hạng khoản chi từ dòng tiền âm (`SUM(ABS(...))` thay vì để tổng âm đảo ngược thứ hạng), che từ ghép cấu trúc tiếng Việt (tránh `"Danh sách"` khớp nhầm thành `'Sách'`), không ép `JOIN` qua bảng rời rạc không có khóa nối, và chống gộp mất kỳ `source_sheet`.
-   - **Tự sửa lỗi âm thầm (Silent Repair Loop)**: Tối đa 3 vòng tự kiểm định & sửa truy vấn + CTE / Python Sandbox dự phòng (Read-Only `SELECT`/`WITH`, có timeout an toàn, chặn `DROP`/`DELETE`/`UPDATE`).
-3. **Bản địa hóa Tiếng Việt & Nghiệp vụ SME**
-   - Chuẩn hóa teencode/không dấu (`hnay`, `dthu`, `sp`, `sl`), chuyển đổi **lịch Âm – Dương** (Tết, Rằm, Mùng 1), xếp hạng thứ tự (`đứng thứ 2`, `cao thứ 3`), so sánh cực trị & vượt/dưới mức trung bình, và nối danh bạ theo biệt danh/tên thường gọi (`LEFT JOIN + COALESCE`).
-4. **Hỗ trợ cả Cloud AI và Offline 100% qua Ollama**
-   - Tích hợp **4 nhà cung cấp**: **Ollama (Local AI Offline)**, **Google Gemini**, **OpenRouter**, và **Alibaba Qwen**.
-   - **Quyền riêng tư**:
-     - Khi dùng **Cloud AI**, hệ thống chỉ gửi cấu trúc cột (`schema`) kèm tối thiểu các từ khóa/danh mục khớp với câu hỏi — không đẩy toàn bộ bảng dữ liệu giao dịch thô lên cloud.
-     - Khi bật **Ollama Offline** với mô hình tinh chỉnh riêng **`veraxus-coder:3b` / `7b`** (`num_ctx 8192`, nén lược đồ thông minh và tự khôi phục lỗi tràn context HTTP 400): chạy 100% trên máy nội bộ, không tốn phí API và không gửi dữ liệu ra ngoài.
+Small and mid-sized businesses in Vietnam already store daily transactions across spreadsheets and POS exports, yet turning those files into reliable answers still requires hours of manual merging or an analyst salary (`VND 9.7–23.4M/month`). Veraxus sits **next to the POS rather than replacing it**:
+
+- **Cross-source & messy-file ready (`server/engine/loader/`):** Parses multi-sheet `.xlsx`/`.csv`/`.sqlite`/`.db` files with merged headers, mixed date formats (`dd/mm/yyyy` and Excel serials), multi-period `source_sheet` history, leading-zero phone numbers (`09xx...`), signed bank/e-wallet cashflows, and optional `README.md` shop rules.
+- **SQL-first, verified math:** Every number is computed by the database in a read-only (`SELECT`/`WITH`) execution layer and exposed alongside its query and raw result table — never estimated by LLM prose.
+- **16+ Vietnamese SME operating rules:** Automatically excludes cancelled and returned orders (for example, filtering out `3,942` cancelled/returned records on the `90,357`-row retail dashboard above), prevents join fan-out double counting (`COUNT(DISTINCT ...)`), ranks negative outflows correctly (`SUM(ABS(...))`), handles unaccented shorthand (`"dthu hnay"`, `"sp"`), resolves lunar-solar dates, and refuses to guess when a required column is missing.
+- **Schema-only cloud privacy + 100% offline local AI:** Cloud providers (`Gemini`, `OpenRouter`, `Qwen`) receive only table schema and minimal context (`~2,500–4,000` input tokens) — never the full raw ledger. Privacy-sensitive businesses run locally through **Ollama** (`qwen2.5-coder:3b` or our fine-tuned `veraxus-coder:3b` GGUF model) with zero network calls and `0 VND` API cost.
 
 ---
 
-## Kiến trúc hệ thống (5 tầng xử lý)
+## Product Showcase
+
+| Main Workspace & Executive Prompts | Adaptive Dashboard (90K+ Rows) |
+| :---: | :---: |
+| ![Veraxus clean dark-mode workspace](docs/screenshots/01_workspace_overview.png) | ![Veraxus adaptive KPI dashboard](docs/screenshots/02_adaptive_dashboard.png) |
+| Clean dark-mode UI, single-line sidebar (`+ Chat Mới`, `Thiết lập`, `Dashboard CSDL`), voice input, `VI`/`EN` toggle, and category query cards. | Four full-visibility, equal-height KPI cards (`5.54B đ` net with `-3,942` cancelled/returned orders excluded) synced with interactive Plotly trend and ranking charts. |
+
+| Verified Chat, Anomaly Notice & Full BI Tabs | Multi-Source Onboarding & AI Configuration |
+| :---: | :---: |
+| ![Veraxus verified chat trend chart and BI tabs](docs/screenshots/03_verified_chat_bi_tabs.png) | ![Veraxus onboarding and source setup](docs/screenshots/04_onboarding_and_sources.png) |
+| Daily revenue trend (`2026-06-01 – 2026-06-16`) with automatic anomaly flagging and mounted BI tabs (`Bảng số liệu & Báo cáo`, `Insight & Hành động`, `Dự báo xu hướng`). | One-click sample datasets (*Awesome Chocolates*, *Yến Sào Khánh Hòa*, plus 3 Vietnamese SME workspaces), multi-file `.xlsx`/`.csv`/`.sqlite`/`.db`/`.md` upload, and local/remote MySQL. |
+
+---
+
+## System Architecture
+
+Veraxus is structured as a decoupled Python monorepo separating the web presentation layer (`apps/web/`), the FastAPI SSE backend and analytical engine (`server/`), and the offline training/evaluation pipeline (`ml/`):
 
 ```mermaid
 flowchart LR
-    L1["Tầng 1: Nạp & Ngữ cảnh\n(Excel/CSV/SQLite/MySQL,\nLoader v2, Entity Grounding)"] --> L2["Tầng 2: Tiền kiểm & Chuẩn hóa\n(Teencode, Âm lịch,\nWhen2Call Refusal)"]
-    L2 --> L3["Tầng 3: AI Lai & Query Cache\n(Ollama veraxus-coder:3b Offline\nhoặc Gemini / OpenRouter / Qwen)"]
-    L3 --> L4["Tầng 4: Thực thi & Kiểm định\n(Read-Only SQLite/MySQL, Python Sandbox,\n16+ Quy tắc SME & 3 vòng Tự sửa)"]
-    L4 --> L5["Tầng 5: Phân tích & Phân phối\n(Dashboard, Plotly Charts, IQR/Z-Score,\nHolt-Winters ETS, Excel/PDF/Telegram)"]
+    UI["apps/web\nStreamlit UI, Adaptive KPIs,\nPlotly Charts & Streaming Steps"] --> API["server/api\nFastAPI v1 + SSE Stream\n& Persistent SQLite Sessions"]
+    API --> ENG["server/llm + server/engine\nSchema Linker, Multi-turn QueryState,\n5-Stage Maker-Checker & Read-Only SQL"]
+    ENG --> SB["Safe Execution\nSQLite / MySQL (SELECT/WITH)\n+ Python Sandbox & 3 Silent Repairs"]
+    SB --> MA["server/multi_agent + server/analytics\nIQR/Z-Score Anomalies, Holt-Winters ETS,\nPDF / Excel / Telegram / Email Export"]
+    UI -.-> ML["ml/\nParity v2 SFT + When2Call DPO\n-> Ollama veraxus-coder:3b"]
 ```
 
----
+### Core Capabilities
 
-## Tính năng hiện có trên MVP
-
-| Nhóm chức năng | Chi tiết triển khai |
+| Capability | Implementation Details |
 | :--- | :--- |
-| **Nạp dữ liệu & Bộ mẫu SME** | Hỗ trợ `.xlsx`, `.csv`, `.sqlite`/`.db`, MySQL Local/Cloud (`localhost`, Docker, Aiven, Railway) kèm file quy ước `README.md`. Có sẵn **3 bộ mẫu SME Việt** (*Cà phê Phố Việt*, *Nhà thuốc An Tâm*, *VLXD Minh Phát*) và các CSDL đa bảng (*Awesome Chocolates*, *Yến Sào*, *Northwind*). |
-| **Hỏi đáp Tiếng Việt & Giọng nói** | Hỗ trợ gõ tự nhiên (có dấu, không dấu, teencode), nhập bằng giọng nói (**Web Speech API**), giao diện song ngữ **Việt / Anh** (`src/i18n.py`) và gợi ý câu hỏi tiếp theo bám sát từng bảng. |
-| **Adaptive Dashboard đồng bộ Chat** | Tự tạo bảng tổng quan KPI, xếp hạng sản phẩm/khách hàng/kênh bán/công nợ và xu hướng ngày khi nạp dữ liệu; dùng chung bộ lọc đơn hợp lệ để số liệu giữa **Dashboard** và **Chat** khớp nhau 100%. |
-| **Biểu đồ & Phân tích phóng to** | Tự chọn Plotly Bar / Line / Donut / Scatter (`MAX_BAR_CATEGORIES = 100`), lọc nhãn trục X thông minh tránh trùng mã phiếu, kèm cửa sổ phóng to giải thích sát ngữ cảnh dữ liệu. |
-| **Phát hiện Bất thường & Dự báo** | Kiểm định ngoại lai **IQR / Z-Score**, cảnh báo biến động mạnh theo kỳ, rủi ro tập trung `> 50%`, và dự báo chuỗi thời gian **Holt-Winters & ETS** với dải tin cậy 95%. |
-| **Đối soát công thức & Bộ nhớ mẫu** | Giao diện mặc định gọn cho chủ shop, có tùy chọn mở xem/sửa lại SQL đối soát (`Chi tiết Kỹ thuật`), lưu mẫu truy vấn kèm **Query Cache** và phản hồi đánh giá (`Hài lòng` / `Cần sửa`). |
-| **Xuất báo cáo & Gửi nhanh** | Xuất **CSV (UTF-8)**, **Excel (`.xlsx`)**, **PDF** (ReportLab + Plotly Kaleido PNG) và gửi trực tiếp qua **Telegram Bot** hoặc **Email (SMTP/Gmail)**. |
+| **Multi-turn Agent & Streaming UI** | Structured `QueryState` + conversation history persisted in SQLite (`server/database/session_store.py`, `server/llm/query_state.py`), rendered with clean Claude-style streaming action steps (`apps/web/ui/stream_renderer.py`) and full BI tabs mounted on stream completion. |
+| **4 AI Providers + Offline Fallback** | **Ollama** (local offline `qwen2.5-coder:3b` default / fine-tuned `veraxus-coder:3b`), **Google Gemini** (`thinking_budget=0` + `504` fallback), **OpenRouter**, and **Alibaba Qwen**. |
+| **Maker-Checker Guardrails** | Preflight missing-column abstention, `16+` SME semantic checks, read-only SQL sanitizer (`SELECT`/`WITH` only), up to `3` silent self-repair loops, and a controlled Python sandbox for matrix/compound calculations. |
+| **Adaptive BI Dashboard & KPIs** | Auto-generated KPI cards with equal-height responsive wrapping (zero text truncation across arbitrary databases), synced order-status filters between Dashboard and Chat, and zoomable Plotly Bar/Line/Donut/Scatter charts. |
+| **Anomaly Detection & Forecasting** | `IQR` / `Z-score` outlier detection, period-over-period spikes/drops, revenue concentration warnings (`> 50%`), and **Holt-Winters / Exponential Smoothing (ETS)** forecasts with `95%` confidence intervals. |
+| **Bilingual UI & One-Click Sharing** | Full `vi` / `en` localization (`server/shared/i18n/`), Web Speech API voice input, and `CSV` / `Excel` / `PDF` (ReportLab) export plus **Telegram Bot** and **Email (SMTP)** delivery. |
 
 ---
 
-## Lộ trình phát triển (Roadmap)
+## FastAPI Backend & SSE API (`server/api/`)
 
-- **Giai đoạn 1 — MVP (Hiện tại):** Nạp Excel/CSV/SQLite/MySQL, hỏi đáp tiếng Việt chống bịa số 5 tầng, mô hình Offline `veraxus-coder:3b`, Dashboard tự động, Anomaly & Dự báo ETS, xuất PDF/Excel/Telegram.
-- **Giai đoạn 2 — Kết nối trực tiếp:** Đồng bộ **Google Sheets** chỉ với 1 chạm, kết nối luồng xuất dữ liệu KiotViet / Sapo / MISA và lịch gửi báo cáo định kỳ qua Zalo/Telegram.
-- **Giai đoạn 3 & 4 — Chuyên sâu theo ngành:** Bộ KPI và câu hỏi mẫu theo từng ngành (Nhà thuốc, F&B, VLXD), phân quyền đa chi nhánh (RBAC) và gói triển khai Private GPU/Server cho doanh nghiệp.
+Veraxus exposes a versioned REST and Server-Sent Events (SSE) API defined in `server/api/routes.py`:
+
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/healthz` | Service health check |
+| `GET` | `/api/v1/schema?source=...` | Return inspected table/column schema summary for a data source |
+| `GET` | `/api/v1/dashboard/overview?source=...` | Return adaptive dashboard overview payload and KPIs |
+| `POST` | `/api/v1/query` | Execute a synchronous analytics query turn (supports `history` & `session_id`) |
+| `POST` | `/api/v1/query/stream` | Stream structured AI agent events over SSE (`text/event-stream`) |
+| `POST` | `/api/v1/sessions` | Create a persistent SQLite chat session |
+| `GET` | `/api/v1/sessions` | List recent chat sessions (filterable by `source`, `limit`) |
+| `GET` | `/api/v1/sessions/{session_id}` | Fetch full session metadata and turn history |
+| `DELETE` | `/api/v1/sessions/{session_id}` | Delete a persisted chat session |
 
 ---
 
-## Cấu trúc thư mục dự án
+## Local Offline AI & Evaluation Pipeline (`ml/`)
+
+To prevent train-inference distribution shift and over-refusal on compact 3B models, the **`ml/`** package ships a fully reproducible **Parity v2** dataset pipeline and a mandatory **A/B Regression Gate** (full guide in [`ml/training/README.md`](ml/training/README.md)):
+
+- **Parity v2 Synthetic Dataset (`ml/training/datasets_v2/manifest.json`):** Built from the exact runtime prompt builder (`server.llm.prompts.build_sql_prompt_parts(compact=True)`) across 5 domains (`demo_chocolate`, `demo_yen_sao`, `cafe_pho_viet`, `nha_thuoc_an_tam`, `vlxd_minh_phat`):
+  - `1,610` SFT training examples (`6.21%` unanswerable ratio)
+  - `140` SFT validation examples
+  - `360` When2Call DPO preference pairs (`70%` anti-over-refusal, `8.06%` true-refusal)
+  - `0` hold-out leakage (`113` golden exclusions applied, `60` invalid SQL candidates dropped)
+- **Colab L4 → Ollama GGUF Defaults (`ml/training/train_colab_l4.py`):** LoRA rank `16`, SFT learning rate `8e-5`, DPO learning rate `5e-6`, inference temperature `0.1`, exported as `Q4_K_M` GGUF (`num_ctx 8192`).
+- **120-Case Golden Hold-out Benchmark (`ml/eval/golden_holdout_v1.jsonl`):** Evaluates Execution Accuracy (`EX`), False Refusal Rate (`FRR`), and True Refusal Rate (`TRR`) via `scripts/eval_golden.py`. A fine-tuned candidate replaces the `qwen2.5-coder:3b` baseline only when the gate passes (`EX >= baseline`, `FRR` increase `<= +2%`, `TRR >= 90%`).
+
+---
+
+## Project Structure
 
 ```text
-AI-business-agent-/
-├── app.py                              # Điểm khởi chạy Streamlit UI & điều hướng chính
-├── Dockerfile                          # Đóng gói container triển khai
-├── requirements.txt                    # Danh sách thư viện Python phụ thuộc
-├── data/
-│   ├── agent_memory.db                 # SQLite lưu bộ nhớ mẫu truy vấn đã kiểm chứng
-│   ├── demo_businesses/                # 3 bộ mẫu SME Việt kèm README.md quy ước
-│   │   ├── cafe_pho_viet/              # F&B: bao_cao_ban_hang.xlsx
-│   │   ├── nha_thuoc_an_tam/           # Nhà thuốc: hoa_don_ban.csv, phieu_nhap_thuoc.csv
-│   │   └── vlxd_minh_phat/             # VLXD: so_theo_doi_vlxd.xlsx
-│   ├── northwind*.sql & yen_sao.*      # CSDL đa bảng phục vụ kiểm thử quan hệ
-│   └── synthetic_train/                # Tập dữ liệu tổng hợp nội bộ
-├── datamate/                           # Động cơ lõi DataMate & Chống Ảo Giác
-│   ├── loader.py                       # Nạp Excel rối, CSV, SQLite, MySQL, SĐT/ngày/source_sheet
-│   ├── schema_context.py               # Hồ sơ lược đồ, đồ thị JOIN, chỉ mục thực thể, dòng tiền âm/dương
-│   ├── agent.py                        # Phân tích ý định, 16+ kiểm định ngữ nghĩa & tự sửa 3 vòng
-│   ├── sql_executor.py                 # Thực thi Read-Only an toàn + UDF NORM_VN / ROUND_HALF_UP
-│   ├── python_sandbox.py               # Thực thi Python có kiểm soát cho bảng ma trận / phép tính phức tạp
-│   ├── temporal.py                     # Chuẩn hóa thời gian tiếng Việt & lịch Âm–Dương
-│   ├── llm_backend.py                  # Wrapper gọi LLM theo chuẩn Structured Output
-│   ├── stage4_dataset_builder.py       # Tạo dữ liệu SFT & When2Call DPO thuần tổng hợp
-│   ├── evaluator_pa.py / run_eval.py   # Đánh giá Execution Accuracy (EX) & kiểm chuẩn
-│   └── splits.py                       # Chia tập đánh giá chuẩn
-├── src/                                # Lớp Phân tích, Giao diện & Kết nối
-│   ├── config.py / config_store.py     # Cấu hình 4 AI providers (Ollama, Gemini, OpenRouter, Qwen)
-│   ├── i18n.py                         # Song ngữ Việt / Anh
-│   ├── database/                       # Upload workspace, MySQL/SQLite connector, demo loaders
-│   ├── llm/                            # Bridge DataMate <-> UI, dynamic memory, gợi ý câu hỏi
-│   ├── analytics/                      # Anomaly (IQR/Z-Score), ETS Forecast, Export XLSX/PDF, Telegram/Email
-│   ├── multi_agent/                    # Kiến trúc điều phối tác tử phân tích mở rộng
-│   ├── visualization/                  # Biểu đồ Plotly thông minh & modal phân tích chi tiết
-│   └── ui/                             # Onboarding, Sidebar, Components, Evolution & CRM views
-├── training/                           # Pipeline Fine-Tune mô hình Local Offline (Stage 4)
-│   ├── Veraxus_Stage4_Colab_L4_Train.ipynb  # Notebook huấn luyện SFT + DPO -> GGUF Q4_K_M trên Colab L4
-│   ├── train_colab_l4.py               # Script huấn luyện & xuất Modelfile
-│   ├── Modelfile.template              # Template nạp GGUF vào Ollama (num_ctx 8192)
-│   ├── import_to_ollama.sh             # Script import nhanh veraxus-coder:3b lên máy Mac/Linux
-│   └── datasets/                       # Bộ SFT & When2Call DPO nén (.jsonl.gz) thuần tổng hợp
-└── tests/                              # Bộ kiểm thử tự động (Unit, Integration, UI, Privacy)
+ai-business-agent/
+├── app.py                              # Root Streamlit entrypoint
+├── Dockerfile                          # Multi-port container (Streamlit :8501 / FastAPI :8000)
+├── requirements*.txt                   # Split dependency manifests (base, server, web, ml)
+├── apps/
+│   └── web/                            # Streamlit presentation layer & visualizations
+│       ├── app.py                      # Main UI orchestrator & workspace routing
+│       ├── assets/fonts/               # Bundled Unicode fonts for Vietnamese PDF export
+│       ├── ui/                         # Branding, Onboarding, Sidebar, CRM Dashboard, Stream Renderer
+│       └── visualization/              # Plotly smart charts, dashboard charts & zoom modal
+├── server/
+│   ├── api/                            # FastAPI v1 app, routes, Pydantic schemas & services
+│   ├── engine/                         # Core SQL/data engine: loader, schema_context, temporal, sandbox
+│   ├── llm/                            # Agent loop, Gemini tool loop, prompts, schema linker, memory
+│   ├── multi_agent/                    # Supervisor, Data Auditor/Engineer, Anomaly & Strategy agents
+│   ├── analytics/                      # IQR/Z-score anomaly checks, Holt-Winters ETS, PDF/XLSX export
+│   ├── database/                       # SQLite/MySQL connectors, upload workspaces, session store, demos
+│   └── shared/                         # Config store, column labels & bilingual i18n (vi / en)
+├── ml/
+│   ├── data_gen/                       # Synthetic & Parity v2 SFT/DPO dataset generators
+│   ├── eval/                           # 120-case golden hold-out set, EX/FRR/TRR scorer & splits
+│   └── training/                       # Colab L4 notebook, training script, Modelfile & .jsonl.gz sets
+├── data/seeds/                         # 3 Vietnamese SME demo workspaces + Yen Sao & Northwind seeds
+├── scripts/                            # eval_golden.py, benchmark_agent.py & seed builders
+├── docs/                               # ADR-0001, product.specifics.md & README screenshots
+└── tests/                              # 175 automated tests (unit, integration, ml)
 ```
 
 ---
 
-## Hướng dẫn cài đặt & khởi chạy
+## Quickstart
 
-### 1. Chạy trên máy cá nhân (Local)
+### 1. Run the Streamlit Web UI (Local)
 
 ```bash
 git clone https://github.com/Phongkarazz/AI-business-agent-.git
@@ -122,35 +135,57 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-- **Lần đầu mở**: Chọn nguồn dữ liệu (3 bộ mẫu SME, upload file Excel/CSV/SQLite của bạn, hoặc kết nối MySQL) và chọn AI Provider (Cloud API Key hoặc Ollama Offline).
-- **Từ các lần sau**: Hệ thống tự động bỏ qua Onboarding và mở thẳng giao diện làm việc. Có thể đổi cấu hình bất kỳ lúc nào qua nút `Thiết lập` trên thanh bên trái.
+Open the app, pick a built-in demo dataset (*Awesome Chocolates*, *Yến Sào Khánh Hòa*, or Vietnamese SME workspaces) or upload your own `.xlsx`/`.csv`/`.sqlite` files, then select either a Cloud API key or local **Ollama**.
 
-### 2. Chạy AI Offline qua Ollama
-
-Cài [Ollama](https://ollama.com/) và dùng model có sẵn (`ollama pull qwen2.5-coder:3b`), hoặc nạp model **`veraxus-coder:3b`** đã fine-tune riêng cho Veraxus (chi tiết xem tại [training/README.md](training/README.md)):
+### 2. Run the FastAPI SSE Backend
 
 ```bash
-# Sau khi tải file GGUF từ Colab L4:
-bash training/import_to_ollama.sh ~/Downloads/veraxus-coder-3b-q4_k_m.gguf veraxus-coder:3b
+pip install -r requirements-server.txt
+uvicorn server.api.app:app --host 0.0.0.0 --port 8000
 ```
 
-Trong Veraxus, chọn nhà cung cấp `Ollama (Local AI Offline)` → `veraxus-coder:3b` (nếu chưa nạp model này, hệ thống tự fallback sang `qwen2.5-coder:3b`).
+Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
 
-### 3. Chạy bằng Docker
+### 3. Run 100% Offline AI via Ollama
+
+Install [Ollama](https://ollama.com/) and pull the verified default (`ollama pull qwen2.5-coder:3b`), or import the fine-tuned `veraxus-coder:3b` GGUF artifact (see [`ml/training/README.md`](ml/training/README.md)):
+
+```bash
+bash ml/training/import_to_ollama.sh ~/Downloads/veraxus-coder-3b-q4_k_m.gguf veraxus-coder:3b
+```
+
+### 4. Run with Docker
 
 ```bash
 docker build -t veraxus-app .
+# Default: Streamlit UI on :8501
 docker run -p 8501:8501 veraxus-app
+# Or override CMD to serve FastAPI on :8000
+docker run -p 8000:8000 veraxus-app uvicorn server.api.app:app --host 0.0.0.0 --port 8000
 ```
 
 ---
 
-## Kiểm thử tự động
+## Automated Testing & Regression Gate
+
+Always pass `-t .` to `unittest discover` so `tests/ml/` does not shadow the top-level `ml/` package:
 
 ```bash
-# Chạy toàn bộ bộ kiểm thử Unit & Integration (116+ test cases)
-python3 -m unittest discover -s tests -v
+# Run full unit, integration, and ML pipeline suite (175 tests)
+python3 -m unittest discover -s tests -t . -p "test_*.py"
 
-# Chạy kiểm thử pipeline Stage 4 & kiểm tra chống rò rỉ dữ liệu riêng tư
-python3 -m unittest tests/test_stage4_training_pipeline.py -v
+# Run golden hold-out baseline + A/B regression gate
+python3 scripts/eval_golden.py --provider ollama --model qwen2.5-coder:3b --output .runtime/golden_qwen25.json
+python3 scripts/eval_golden.py --provider ollama --model veraxus-coder:3b --baseline .runtime/golden_qwen25.json
 ```
+
+Latest local verification: **175 tests passed (`OK, skipped=1`)**.
+
+---
+
+## Roadmap
+
+1. **Phase 1 — MVP (Live):** Excel/CSV/SQLite/MySQL ingestion, 5-stage maker-checker SQL engine, FastAPI SSE backend with persistent sessions, offline Ollama (`qwen2.5-coder:3b` / `veraxus-coder:3b`), adaptive full-visibility dashboard, anomaly & ETS forecasting, PDF/Excel/Telegram export.
+2. **Phase 2 — Connect:** One-click Google Sheets sync, direct `KiotViet`/`Sapo`/`MISA` export workflows, role-based access, and scheduled Zalo/Telegram briefings.
+3. **Phase 3 — Specialise:** Industry template packs and KPI libraries for Pharmacy, F&B, and Building Materials.
+4. **Phase 4 — Platform:** Consent-based benchmarks, accounting-firm multi-client plans, and private-server/local-AI bundles.
