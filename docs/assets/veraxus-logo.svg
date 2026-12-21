@@ -1,0 +1,33 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Veraxus Logo">
+  <defs>
+    <linearGradient id="vxFacetLeftFront" x1="20%" y1="10%" x2="50%" y2="90%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="60%" stop-color="#0068FF"/>
+      <stop offset="100%" stop-color="#0047BA"/>
+    </linearGradient>
+    <linearGradient id="vxFacetLeftTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="vxFacetRightFront" x1="80%" y1="10%" x2="50%" y2="90%">
+      <stop offset="0%" stop-color="#00A3FF"/>
+      <stop offset="50%" stop-color="#0052CC"/>
+      <stop offset="100%" stop-color="#02388A"/>
+    </linearGradient>
+    <linearGradient id="vxFacetRightTop" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+    <linearGradient id="vxFacetCenterGlow" x1="50%" y1="40%" x2="50%" y2="92%">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#0068FF"/>
+    </linearGradient>
+  </defs>
+  <polygon points="18,22 36,12 50,88 34,74" fill="url(#vxFacetLeftFront)"/>
+  <polygon points="18,22 36,12 48,22 30,32" fill="url(#vxFacetLeftTop)"/>
+  <polygon points="82,22 64,12 50,88 66,74" fill="url(#vxFacetRightFront)"/>
+  <polygon points="82,22 64,12 52,22 70,32" fill="url(#vxFacetRightTop)"/>
+  <polygon points="30,32 48,22 50,54 38,58" fill="#0052CC"/>
+  <polygon points="70,32 52,22 50,54 62,58" fill="#003D99"/>
+  <polygon points="38,58 50,54 62,58 50,88" fill="url(#vxFacetCenterGlow)"/>
+</svg>
