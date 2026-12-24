@@ -65,7 +65,7 @@ OPENAI_TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "code": {"type": "string", "description": "Read-only Python code assigning final result to `answer` or `result_df`."},
+                    "code": {"type": "string", "description": "Read-only Python code using query_df(sql) and assigning final DataFrame or scalar to `result` (or `result_df` / `answer`)."},
                 },
                 "required": ["code"],
             },
@@ -209,11 +209,13 @@ class AgentToolbox:
         know = self.datamate_knowledge
         if know is None or getattr(know, "workspace", None) is None:
             return {"ok": False, "error": "Python sandbox is only available for uploaded/DataMate workspaces."}
-        from server.engine.python_sandbox import execute_python_sandbox
+        from server.engine.python_sandbox import execute_python_safe
 
-        res = execute_python_sandbox(
+        res = execute_python_safe(
             know.workspace.open_connection,
             str(code or ""),
+            valid_tables=tuple(getattr(know, "valid_tables", ()) or ()),
+            datetime_columns=tuple(getattr(know, "datetime_columns", ()) or ()),
             timeout_seconds=8.0,
         )
         if not res.ok:
@@ -241,18 +243,21 @@ class AgentToolbox:
     def dispatch(self, tool_name: str, arguments: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         args = arguments or {}
         t0 = time.perf_counter()
-        if tool_name == "list_tables":
-            out = self.list_tables()
-        elif tool_name == "describe_table":
-            out = self.describe_table(str(args.get("table_name") or ""))
-        elif tool_name == "run_sql_query":
-            out = self.run_sql_query(str(args.get("sql") or ""))
-        elif tool_name == "run_python_analysis":
-            out = self.run_python_analysis(str(args.get("code") or ""))
-        elif tool_name == "analyze_anomalies":
-            out = self.analyze_anomalies()
-        else:
-            out = {"ok": False, "error": f"Unknown tool: {tool_name}"}
+        try:
+            if tool_name == "list_tables":
+                out = self.list_tables()
+            elif tool_name == "describe_table":
+                out = self.describe_table(str(args.get("table_name") or ""))
+            elif tool_name == "run_sql_query":
+                out = self.run_sql_query(str(args.get("sql") or ""))
+            elif tool_name == "run_python_analysis":
+                out = self.run_python_analysis(str(args.get("code") or ""))
+            elif tool_name == "analyze_anomalies":
+                out = self.analyze_anomalies()
+            else:
+                out = {"ok": False, "error": f"Unknown tool: {tool_name}"}
+        except Exception as exc:
+            out = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         ms = round((time.perf_counter() - t0) * 1000, 1)
         summary = self._summarize(tool_name, out)
         self.tool_trace.append({"tool": tool_name, "args": json_safe(args), "ok": bool(out.get("ok")), "summary": summary, "ms": ms})

@@ -291,12 +291,18 @@ def render_streaming_turn(
                 _flush_timeline()
             elif ev_type == "tool_result":
                 tool = str(ev.get("tool") or "tool")
-                ok_icon = "✓" if ev.get("ok") else "!"
                 ms = float(ev.get("ms") or 0.0)
-                done_lbl = _tool_action_label(tool, is_en, done=True)
-                summary = str(ev.get("summary") or "").strip()
-                suffix = f" — {summary}" if summary and summary.lower() != "ok" else ""
-                line = f"{ok_icon} {done_lbl}{suffix} `({ms / 1000:.2f}s)`"
+                if ev.get("ok"):
+                    done_lbl = _tool_action_label(tool, is_en, done=True)
+                    summary = str(ev.get("summary") or "").strip()
+                    suffix = f" — {summary}" if summary and summary.lower() != "ok" else ""
+                    line = f"✓ {done_lbl}{suffix} `({ms / 1000:.2f}s)`"
+                elif tool == "run_sql_query":
+                    lbl = "Refining data query" if is_en else "Đang hiệu chỉnh lại truy vấn dữ liệu"
+                    line = f"↻ {lbl} `({ms / 1000:.2f}s)`"
+                else:
+                    lbl = "Adjusting analysis step" if is_en else "Đang điều chỉnh bước phân tích"
+                    line = f"↻ {lbl} `({ms / 1000:.2f}s)`"
                 if timeline_lines and timeline_lines[-1].startswith("• "):
                     timeline_lines[-1] = line
                 else:

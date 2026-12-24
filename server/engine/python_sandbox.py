@@ -374,6 +374,8 @@ def execute_python_safe(
             exec(compiled, ns, ns)
             if "result" in ns:
                 outcome["value"] = ns["result"]
+            elif "result_df" in ns:
+                outcome["value"] = ns["result_df"]
             elif "answer" in ns:
                 outcome["value"] = ns["answer"]
             elif "ans" in ns:

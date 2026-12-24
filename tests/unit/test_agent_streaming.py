@@ -271,6 +271,51 @@ class TestAgentToolboxAndLoop(unittest.TestCase):
         self.assertNotIn("error", ev_types)
         self.assertEqual(ev_types[-1], "done")
 
+    def test_run_python_analysis_uses_execute_python_safe_and_supports_result_df(self) -> None:
+        import os
+        import sqlite3
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = os.path.join(tmpdir, "sandbox_test.db")
+            init_conn = sqlite3.connect(db_path)
+            init_conn.execute("CREATE TABLE t (a INT, b INT)")
+            init_conn.execute("INSERT INTO t VALUES (1, 2)")
+            init_conn.commit()
+            init_conn.close()
+
+            know = SimpleNamespace(
+                workspace=SimpleNamespace(open_connection=lambda: sqlite3.connect(db_path)),
+                valid_tables=("t",),
+                datetime_columns=(),
+            )
+            toolbox = AgentToolbox(engine=self.engine, dialect="SQLite", datamate_knowledge=know)
+
+            res_df = toolbox.dispatch(
+                "run_python_analysis",
+                {"code": "df = query_df('SELECT a, b FROM t')\nresult_df = df"},
+            )
+            self.assertTrue(res_df["ok"], res_df)
+            self.assertEqual(res_df["columns"], ["a", "b"])
+            self.assertEqual(res_df["row_count"], 1)
+
+            res_val = toolbox.dispatch(
+                "run_python_analysis",
+                {"code": "df = query_df('SELECT a, b FROM t')\nresult = df"},
+            )
+            self.assertTrue(res_val["ok"], res_val)
+            self.assertEqual(res_val["columns"], ["a", "b"])
+            self.assertEqual(res_val["row_count"], 1)
+
+    def test_dispatch_catches_unexpected_tool_exception(self) -> None:
+        from unittest.mock import patch
+
+        toolbox = AgentToolbox(engine=self.engine, dialect="SQLite")
+        with patch.object(toolbox, "list_tables", side_effect=RuntimeError("boom")):
+            out = toolbox.dispatch("list_tables", {})
+        self.assertFalse(out["ok"])
+        self.assertIn("RuntimeError: boom", out["error"])
+
 
 if __name__ == "__main__":
     unittest.main()
