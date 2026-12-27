@@ -30,7 +30,7 @@ def _render_followup_query_buttons(
     followups,
     turn_id: str,
     header_markdown: str,
-    icon: str = "👉",
+    icon: str = "",
     key_prefix: str = "btn_fup",
     max_cols: int = 3,
     is_en: bool = False,
@@ -59,24 +59,26 @@ def _render_followup_query_buttons(
     if header_markdown:
         st.markdown(header_markdown)
 
-    cols = st.columns(len(clean_items))
-    for idx, (col_f, clean_q) in enumerate(zip(cols, clean_items)):
-        digest = hashlib.md5(clean_q.encode("utf-8")).hexdigest()[:8]
+    with st.container(key=f"vx_followup_{key_prefix}_{turn_id}"):
+        cols = st.columns(len(clean_items))
+        for idx, (col_f, clean_q) in enumerate(zip(cols, clean_items)):
+            digest = hashlib.md5(clean_q.encode("utf-8")).hexdigest()[:8]
 
-        def _on_followup_click(q_target: str = clean_q):
-            st.session_state["pending_prompt"] = q_target
-            st.session_state["submitted_query"] = None
-            st.session_state["view_mode"] = "chat"
+            def _on_followup_click(q_target: str = clean_q):
+                st.session_state["pending_prompt"] = q_target
+                st.session_state["submitted_query"] = None
+                st.session_state["view_mode"] = "chat"
 
-        with col_f:
-            help_text = f'Run query: "{clean_q}"' if is_en else f'Chạy tiếp: "{clean_q}"'
-            st.button(
-                f"{icon} {clean_q}",
-                key=f"{key_prefix}_{turn_id}_{idx}_{digest}",
-                use_container_width=True,
-                help=help_text,
-                on_click=_on_followup_click,
-            )
+            with col_f:
+                help_text = f'Run query: "{clean_q}"' if is_en else f'Chạy tiếp: "{clean_q}"'
+                label_txt = f"{icon} {clean_q}".strip() if icon else clean_q
+                st.button(
+                    label_txt,
+                    key=f"{key_prefix}_{turn_id}_{idx}_{digest}",
+                    use_container_width=True,
+                    help=help_text,
+                    on_click=_on_followup_click,
+                )
     return True
 
 
@@ -84,6 +86,16 @@ def render_result(result: dict, turn_id: str):
     """Hiển thị kết quả truy vấn sạch sẽ (Silent Fix) với thẻ KPI, bảng, biểu đồ, insight, dự báo và bộ xuất báo cáo đa định dạng."""
     lang = result.get("lang", "vi")
     is_en = (lang == "en")
+
+    # Minimal Veraxus assistant header (Claude / Antigravity flat canvas)
+    from apps.web.ui.branding import render_veraxus_logo_svg
+    mini_logo = render_veraxus_logo_svg(size=15, prefix=f"res_{turn_id}")
+    st.markdown(
+        f'<div class="vx-agent-hdr">{mini_logo}'
+        f'<span class="vx-agent-hdr-name">Veraxus</span>'
+        f'<span>· {"Analytics" if is_en else "Phân tích"}</span></div>',
+        unsafe_allow_html=True,
+    )
 
     # 0.5 Hiển thị Báo Cáo Tham Mưu Chiến Lược / Nghị Quyết Ban Điều Hành (Executive Strategic Memo)
     if result.get("is_strategic_report"):
@@ -103,7 +115,7 @@ def render_result(result: dict, turn_id: str):
         c_d1, _ = st.columns([2, 4])
         with c_d1:
             st.download_button(
-                label="📥 Tải Báo Cáo Chiến Lược (.md)",
+                label="Tải Báo Cáo Chiến Lược (.md)" if not is_en else "Download Strategic Memo (.md)",
                 data=memo_content.encode("utf-8"),
                 file_name="executive_strategic_memo.md",
                 mime="text/markdown",
@@ -115,12 +127,9 @@ def render_result(result: dict, turn_id: str):
     # 1. Hiển thị giải thích tự nhiên / Cố vấn nghiệp vụ từ AI (Zero-Red-Error Advisory Mode)
     has_df = result.get("df") is not None and not result.get("df").empty
     if result.get("explanation"):
-        exp_text = str(result['explanation']).strip()
-        if exp_text.startswith("💡") or exp_text.startswith("🛡️") or exp_text.startswith("⚠️"):
-            st.info(exp_text)
-        else:
-            title_exp = "💡 **Notice from AI Assistant:**" if is_en else "💡 **Thông báo & Cố vấn từ Trợ lý Veraxus AI:**"
-            st.info(f"{title_exp}\n\n{exp_text}")
+        exp_text = re.sub(r"^[💡🛡️⚠️\s]+", "", str(result['explanation']).strip())
+        title_exp = "**Notice from Veraxus:**" if is_en else "**Thông báo từ Veraxus:**"
+        st.info(f"{title_exp}\n\n{exp_text}")
 
         # Chỉ hiển thị danh sách câu hỏi gợi ý tương thích và dừng lại nếu KHÔNG có dữ liệu bảng để vẽ biểu đồ
         if not has_df:
@@ -131,7 +140,7 @@ def render_result(result: dict, turn_id: str):
                     followups,
                     turn_id=turn_id,
                     header_markdown=header_compat,
-                    icon="💬",
+                    icon="",
                     key_prefix="btn_exp_followup",
                     max_cols=4,
                     is_en=is_en,
@@ -154,18 +163,18 @@ def render_result(result: dict, turn_id: str):
     # 2. Hiển thị lỗi nếu có kèm Khung Sao chép Lỗi 1-Click (Copy to Clipboard)
     if result.get("error"):
         err_msg = result['error']
-        st.error(f"❌ {err_msg}")
+        st.error(err_msg)
 
         # Nút hành động nhanh khi hết số dư / quota
         if any(k in err_msg.lower() for k in ["hết số dư", "quota", "402", "429", "api key"]):
             c_e1, c_e2 = st.columns([1.5, 1.5])
             with c_e1:
-                if st.button("⚙️ Mở Cài Đặt (Đổi sang Gemini Miễn Phí / Cập nhật Key)", key=f"btn_err_settings_{turn_id}", type="primary", use_container_width=True):
+                if st.button("Mở Cài đặt (Đổi sang Gemini Miễn phí / Cập nhật Key)" if not is_en else "Open Settings (Switch Provider / Update Key)", key=f"btn_err_settings_{turn_id}", type="primary", use_container_width=True):
                     st.session_state["view_mode"] = "settings"
                     st.rerun()
             with c_e2:
                 if "openrouter" in err_msg.lower():
-                    st.link_button("💳 Nạp thêm credit OpenRouter ($5)", "https://openrouter.ai/settings/credits", use_container_width=True)
+                    st.link_button("Nạp thêm credit OpenRouter ($5)" if not is_en else "Top up OpenRouter credits ($5)", "https://openrouter.ai/settings/credits", use_container_width=True)
 
         # Chuẩn bị văn bản báo lỗi chuẩn chỉnh để 1-click copy
         logs = result.get("logs", [])
@@ -179,11 +188,11 @@ def render_result(result: dict, turn_id: str):
             f"================================================"
         )
 
-        caption_copy = "📋 **Copy full error log** *(Hover and click 📋 Copy icon at top right)*:" if is_en else "📋 **Sao chép toàn bộ thông tin lỗi** *(Di chuột vào khung bên dưới và bấm biểu tượng 📋 Copy ở góc trên bên phải)*:"
+        caption_copy = "**Copy full error log** *(Use Copy button at top right)*:" if is_en else "**Sao chép toàn bộ thông tin lỗi** *(Bấm nút Copy ở góc trên bên phải khung)*:"
         st.caption(caption_copy)
         st.code(debug_copy_text, language="markdown")
 
-        expander_title = "🛠️ Technical Details & Debug Logs" if is_en else "🛠️ Chi tiết Kỹ thuật & Lịch sử lỗi (Debug Logs)"
+        expander_title = "Technical Details & Debug Logs" if is_en else "Chi tiết kỹ thuật & Nhật ký lỗi"
         with st.expander(expander_title, expanded=False):
             if result.get("sql"):
                 st.markdown("**Final SQL Query:**" if is_en else "**Câu lệnh SQL cuối cùng:**")
@@ -197,7 +206,7 @@ def render_result(result: dict, turn_id: str):
     sql_query = result.get("sql")
 
     if df is None or df.empty:
-        st.warning("⚠️ No data returned for this query." if is_en else "⚠️ Không có dữ liệu nào trả về cho câu hỏi này.")
+        st.warning("No data returned for this query." if is_en else "Không có dữ liệu nào trả về cho câu hỏi này.")
         followups = result.get("followups", [])
         if followups:
             header_compat = "##### " + ("Compatible Suggested Queries:" if is_en else "Câu hỏi gợi ý tương thích:")
@@ -205,7 +214,7 @@ def render_result(result: dict, turn_id: str):
                 followups,
                 turn_id=turn_id,
                 header_markdown=header_compat,
-                icon="💬",
+                icon="",
                 key_prefix="btn_empty_followup",
                 max_cols=4,
                 is_en=is_en,
@@ -337,7 +346,7 @@ def render_result(result: dict, turn_id: str):
         else:
             norm_override = "Tự động"
 
-        st.markdown("<div style='margin-top: 30px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-top: 8px;'></div>", unsafe_allow_html=True)
         chart_fig = render_smart_chart(df, norm_override, turn_id, user_query=user_query)
 
     anomalies_info = result.get("anomalies_info") or analyze_data_anomalies(df)

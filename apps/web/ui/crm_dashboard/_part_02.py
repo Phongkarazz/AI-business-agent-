@@ -53,7 +53,7 @@ def _render_timeline_slider(layer_key: str = "global", min_year: int = 1985, max
             label_visibility="collapsed"
         )
     with col_rst:
-        reset_label = "🔄 All Time" if is_en else "🔄 Toàn Bộ"
+        reset_label = "All Time" if is_en else "Toàn Bộ"
         reset_help = f"Reset to full period {min_year} - {max_year}" if is_en else f"Đặt lại toàn bộ mốc {min_year} - {max_year}"
         if st.button(reset_label, key=f"btn_reset_slider_{domain_key}_{layer_key}", use_container_width=True, help=reset_help):
             st.session_state[state_key] = (min_year, max_year)
@@ -64,15 +64,15 @@ def _render_timeline_slider(layer_key: str = "global", min_year: int = 1985, max
     st.session_state[state_key] = (start_year, end_year)
 
     if start_year == end_year:
-        badge_text = f"📍 <b>Survey Year:</b> <b>{start_year}</b> (Single Year Snapshot)" if is_en else f"📍 <b>Thời điểm khảo sát:</b> Năm <b>{start_year}</b> (Snapshot một thời điểm duy nhất)"
+        badge_text = f"<b>Survey Year:</b> <b>{start_year}</b> (Single Year Snapshot)" if is_en else f"<b>Thời điểm khảo sát:</b> Năm <b>{start_year}</b> (Snapshot một thời điểm duy nhất)"
     else:
-        badge_text = f"🗓️ <b>Survey Period:</b> <b>{start_year} — {end_year}</b> ({end_year - start_year + 1} continuous years)" if is_en else f"🗓️ <b>Khoảng thời gian khảo sát:</b> Giai đoạn <b>{start_year} — {end_year}</b> ({end_year - start_year + 1} năm liên tục)"
+        badge_text = f"<b>Survey Period:</b> <b>{start_year} — {end_year}</b> ({end_year - start_year + 1} continuous years)" if is_en else f"<b>Khoảng thời gian khảo sát:</b> Giai đoạn <b>{start_year} — {end_year}</b> ({end_year - start_year + 1} năm liên tục)"
 
     auto_up_text = "Data automatically updates according to timeline filter" if is_en else "Dữ liệu tự động cập nhật theo mốc thời gian"
     st.markdown(f"""
-        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem; color: #38BDF8; font-weight: 700; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.08);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 0.86rem; color: #38BDF8; font-weight: 700; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
             <span>{badge_text}</span>
-            <span style="color: #94A3B8; font-size: 0.8rem; font-weight: 500;">{auto_up_text}</span>
+            <span style="color: #94A3B8; font-size: 0.78rem; font-weight: 500;">{auto_up_text}</span>
         </div>
     </div>
     """, unsafe_allow_html=True)

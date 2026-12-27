@@ -108,22 +108,37 @@ def _display_and_register_chart(fig: go.Figure, df: pd.DataFrame, user_query: st
     if fig is None:
         return None
 
-    c_bar1, c_bar2 = st.columns([5, 2])
+    from apps.web.visualization.responsive_plotly import apply_responsive_chart_layout
+    from server.shared.i18n import get_current_language
+    is_en = get_current_language() == "en"
+    apply_responsive_chart_layout(fig)
+
+    c_bar1, c_bar2 = st.columns([5, 1.8], vertical_alignment="center")
     with c_bar1:
-        st.caption("✨ Nhấp **🔍 Phóng to & Phân tích** bên phải để mở toàn màn hình & phát hiện điểm bất thường.")
+        st.caption(
+            "Open **Zoom & Analyze** for full-screen view and anomaly details."
+            if is_en
+            else "Chọn **Phóng to & Phân tích** để xem toàn màn hình và điểm bất thường."
+        )
     with c_bar2:
         zoom_clicked = st.button(
-            "🔍 Phóng to & Phân tích",
+            "Zoom & Analyze ↗" if is_en else "Phóng to & Phân tích ↗",
             key=f"btn_zoom_smart_{turn_id}",
             use_container_width=True,
-            help="Phóng to biểu đồ, xem giải thích nghiệp vụ & phát hiện điểm bất thường"
+            help="Expand chart and view anomaly insights" if is_en else "Phóng to biểu đồ, xem giải thích nghiệp vụ & điểm bất thường"
         )
 
     st.plotly_chart(
         fig,
         use_container_width=True,
         key=f"chart_render_{turn_id}" if turn_id else None,
-        config={"toImageButtonOptions": {"format": "png", "filename": f"chart_{turn_id}", "scale": 2}}
+        config={
+            "responsive": True,
+            "displayModeBar": "hover",
+            "displaylogo": False,
+            "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+            "toImageButtonOptions": {"format": "png", "filename": f"chart_{turn_id}", "scale": 2},
+        },
     )
 
     if zoom_clicked:

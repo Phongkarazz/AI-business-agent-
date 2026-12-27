@@ -20,7 +20,7 @@ st.set_page_config(
     page_title="Veraxus — Trợ lý Phân tích Dữ liệu",
     page_icon=render_veraxus_logo_svg(size=64, prefix="fav"),
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 try:

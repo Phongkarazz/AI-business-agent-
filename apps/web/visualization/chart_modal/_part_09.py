@@ -31,27 +31,29 @@ def show_chart_zoom_dialog(
         cur_t = getattr(cur_m, "t", 0) or 0 if cur_m else 0
         cur_b = getattr(cur_m, "b", 0) or 0 if cur_m else 0
         fig_large.update_layout(
+            autosize=True,
             height=540,
             margin=dict(
-                l=max(int(cur_l), 50),
-                r=max(int(cur_r), 55),
-                t=max(int(cur_t), 50),
-                b=max(int(cur_b), 55)
+                l=max(int(cur_l), 46),
+                r=max(int(cur_r), 30),
+                t=max(int(cur_t), 48),
+                b=max(int(cur_b), 68)
             ),
             paper_bgcolor="#11141C",
             plot_bgcolor="#11141C",
             legend=dict(
                 orientation="h",
-                yanchor="bottom",
-                y=1.02,
-                xanchor="right",
-                x=0.88
+                yanchor="top",
+                y=-0.16,
+                xanchor="center",
+                x=0.5
             )
         )
         st.plotly_chart(
             fig_large,
             use_container_width=True,
             config={
+                "responsive": True,
                 "displayModeBar": True,
                 "displaylogo": False,
                 "modeBarButtonsToRemove": ["lasso2d", "select2d"],
@@ -176,8 +178,10 @@ def render_zoomable_chart_card(
 
     # Render Plotly chart
     if height:
-        fig.update_layout(height=height)
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False}, key=f"plotly_card_{key}")
+        fig.update_layout(autosize=True, height=height)
+    else:
+        fig.update_layout(autosize=True)
+    st.plotly_chart(fig, use_container_width=True, config={"responsive": True, "displayModeBar": False}, key=f"plotly_card_{key}")
 
     # Trigger zoom dialog on click
     if zoom_clicked:

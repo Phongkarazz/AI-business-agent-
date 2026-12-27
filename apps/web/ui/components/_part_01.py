@@ -99,6 +99,18 @@ def render_voice_input_button(key: str = "voice_input_widget", compact: bool = T
                     border-radius: 50% !important;
                     animation: micWavePulse 1.2s infinite ease-in-out !important;
                 }
+                @media (max-width: 768px) {
+                    .integrated-hero-mic-btn {
+                        width: 44px !important;
+                        height: 44px !important;
+                        right: 4px !important;
+                    }
+                    .integrated-chat-mic-btn {
+                        min-width: 44px !important;
+                        min-height: 44px !important;
+                        padding: 10px !important;
+                    }
+                }
             `;
             parentDoc.head.appendChild(style);
         }

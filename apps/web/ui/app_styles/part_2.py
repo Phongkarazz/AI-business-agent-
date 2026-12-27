@@ -90,13 +90,19 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         line-height: 1.35;
     }
 
-    /* Trục Tìm kiếm Trung tâm Hero Search - Tỷ lệ Chuẩn Claude & Linear (860px) */
-    form[data-testid="stForm"] {
+    /* Welcome Starter Search Form (scoped to Welcome container, never global forms) */
+    .st-key-vx_welcome_starter form[data-testid="stForm"] {
         border: none !important;
         padding: 0 !important;
         background: transparent !important;
         margin: 16px auto 20px auto !important;
-        max-width: 860px !important;
+        max-width: 880px !important;
+        width: 100% !important;
+    }
+    form[data-testid="stForm"] {
+        border: none !important;
+        padding: 0 !important;
+        background: transparent !important;
         width: 100% !important;
     }
     form[data-testid="stForm"] div[data-testid="stTextInput"] {
@@ -139,7 +145,6 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         background: #2563EB !important;
         border: 1px solid rgba(255, 255, 255, 0.08) !important;
         color: #FFFFFF !important;
-        white-space: nowrap !important;
         box-shadow: none !important;
         transition: background-color 0.15s ease !important;
     }
@@ -157,20 +162,16 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         height: 0px !important;
     }
 
-    /* Khám phá Theo Lăng Kính Điều Hành (Tabs) - Nhẹ nhàng, Ngăn nắp, Căn giữa 860px */
+    /* Welcome Starter Tabs Intro (full-width Tabs styling lives in responsive.py) */
     .prompt-tab-intro {
         margin: 18px auto 10px auto;
-        max-width: 860px;
+        max-width: 880px;
         font-size: 0.86rem;
         font-weight: 600;
         color: #94A3B8 !important;
         display: flex;
         align-items: center;
         gap: 6px;
-    }
-    .stTabs {
-        max-width: 860px;
-        margin: 0 auto;
     }
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
@@ -190,8 +191,8 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         border-bottom: 2px solid #3B82F6 !important;
     }
 
-    /* Thẻ Gợi Ý Hành Động (Prompt Action Cards) - Flat Surface & Clean Hover */
-    div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] {
+    /* Starter Prompt Action Cards (scoped strictly to Welcome starter tabs) */
+    .st-key-vx_welcome_starter div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] {
         border-radius: 12px !important;
         border: 1px solid rgba(255, 255, 255, 0.08) !important;
         background: #11141C !important;
@@ -203,25 +204,24 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         flex-direction: column !important;
         justify-content: space-between !important;
     }
-    div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    .st-key-vx_welcome_starter div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"]:hover {
         border-color: rgba(255, 255, 255, 0.18) !important;
         background: #151924 !important;
         box-shadow: none !important;
         transform: none;
     }
-    div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button {
-        min-height: 36px !important;
-        height: 36px !important;
+    .st-key-vx_welcome_starter div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button {
+        min-height: 38px !important;
+        height: auto !important;
         font-size: 0.82rem !important;
         font-weight: 600 !important;
         border-radius: 8px !important;
         background-color: #171C28 !important;
         border: 1px solid rgba(255, 255, 255, 0.1) !important;
         color: #E2E8F0 !important;
-        white-space: nowrap !important;
         box-shadow: none !important;
     }
-    div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:hover {
+    .st-key-vx_welcome_starter div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:hover {
         background-color: #2563EB !important;
         color: #FFFFFF !important;
         border-color: #2563EB !important;

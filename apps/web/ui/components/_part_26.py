@@ -148,7 +148,7 @@ def render_feedback_learning_bar(
         record_evolution_event = None
 
     with c_btn1:
-        btn_up_lbl = "👍 Helpful" if is_en else "👍 Hài lòng"
+        btn_up_lbl = "Helpful" if is_en else "Hài lòng"
         btn_up_help = "Save this query as a verified template" if is_en else "Lưu kết quả này làm mẫu truy vấn chuẩn"
         if st.button(btn_up_lbl, key=f"btn_thumb_up_{turn_id}", use_container_width=True, help=btn_up_help):
             if save_learned_case:
@@ -164,7 +164,7 @@ def render_feedback_learning_bar(
             st.toast("Saved positive feedback." if is_en else "Đã lưu đánh giá hài lòng.")
 
     with c_btn2:
-        btn_dn_lbl = "👎 Needs fix" if is_en else "👎 Cần sửa"
+        btn_dn_lbl = "Needs fix" if is_en else "Cần sửa"
         btn_dn_help = "Record feedback to improve future queries" if is_en else "Ghi nhận phản hồi để cải thiện truy vấn"
         if st.button(btn_dn_lbl, key=f"btn_thumb_down_{turn_id}", use_container_width=True, help=btn_dn_help):
             if record_evolution_event:

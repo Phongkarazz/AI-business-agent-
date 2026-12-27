@@ -397,3 +397,6 @@ def render_main_sidebar():
         lang_lbl = "Language" if is_en else "Ngôn ngữ"
         st.markdown(f"<div style='font-size:0.72rem; color:#64748B; margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;'>{lang_lbl}</div>", unsafe_allow_html=True)
         render_language_switcher_button(key_suffix="sidebar")
+
+    from apps.web.ui.mobile_sidebar_guard import inject_mobile_sidebar_auto_collapse
+    inject_mobile_sidebar_auto_collapse()

@@ -66,9 +66,9 @@ def _sp_render_result_s3(*, anomalies_info=None, df=None, followups=None, has_an
     # -----------------------------------------------------
     with tab_forecast:
         caption_forecast = (
-            "🔮 Adaptive time-series forecasting using Holt-Winters & Exponential Smoothing (ETS) with 95% Confidence Interval Ribbon — enterprise-grade statistical models."
+            "Adaptive time-series forecasting using Holt-Winters & Exponential Smoothing (ETS) with 95% Confidence Interval Ribbon."
             if is_en else
-            "🔮 Dự báo bằng mô hình thích ứng chuỗi thời gian Holt-Winters & San bằng số mũ (ETS) kèm Dải khoảng tin cậy 95% (Risk Corridor) — chuẩn thống kê quản trị doanh nghiệp."
+            "Dự báo bằng mô hình thích ứng chuỗi thời gian Holt-Winters & San bằng số mũ (ETS) kèm dải khoảng tin cậy 95%."
         )
         st.caption(caption_forecast)
 
@@ -81,13 +81,15 @@ def _sp_render_result_s3(*, anomalies_info=None, df=None, followups=None, has_an
         if fig_forecast is None:
             st.info(method)
         else:
-            col_fc1, col_fc2 = st.columns([5, 2])
+            from apps.web.visualization.responsive_plotly import RESPONSIVE_PLOTLY_CONFIG, apply_responsive_chart_layout
+            apply_responsive_chart_layout(fig_forecast)
+            col_fc1, col_fc2 = st.columns([5, 1.8])
             with col_fc1:
                 st.caption(f"Phương pháp: {method}" if not is_en else f"Method: {method}")
             with col_fc2:
-                zoom_fc_clicked = st.button("🔍 Phóng to", key=f"btn_zoom_fc_{turn_id}", use_container_width=True, help="Phóng to biểu đồ dự báo & xem phân tích chi tiết")
+                zoom_fc_clicked = st.button("Phóng to ↗" if not is_en else "Zoom ↗", key=f"btn_zoom_fc_{turn_id}", use_container_width=True, help="Phóng to biểu đồ dự báo & xem phân tích chi tiết" if not is_en else "Expand forecast chart")
 
-            st.plotly_chart(fig_forecast, width='stretch', key=f"forecast_{turn_id}")
+            st.plotly_chart(fig_forecast, width='stretch', config=RESPONSIVE_PLOTLY_CONFIG, key=f"forecast_{turn_id}")
             if zoom_fc_clicked:
                 from apps.web.visualization.chart_modal import show_chart_zoom_dialog
                 show_chart_zoom_dialog(
@@ -121,13 +123,13 @@ def _sp_render_result_s3(*, anomalies_info=None, df=None, followups=None, has_an
             pass
 
     if followups:
-        st.markdown("<div style='margin-top: 20px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='margin-top: 16px;'></div>", unsafe_allow_html=True)
         header_fup = "**Gợi ý phân tích tiếp theo** *(Nhấp để chạy ngay):*" if not is_en else "**Suggested Follow-up Questions** *(Click to run):*"
         _render_followup_query_buttons(
             followups,
             turn_id=turn_id,
             header_markdown=header_fup,
-            icon="👉",
+            icon="",
             key_prefix="btn_fup",
             max_cols=3,
             is_en=is_en,

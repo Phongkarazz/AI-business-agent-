@@ -94,20 +94,21 @@ def _render_followup_chips(followups: List[str], *, turn_id: str, is_en: bool) -
     if not clean:
         return
     st.caption("Suggested follow-ups" if is_en else "Gợi ý hỏi tiếp")
-    cols = st.columns(len(clean))
-    for idx, q_text in enumerate(clean):
-        def _make_cb(q=q_text):
-            def _cb():
-                st.session_state["pending_prompt"] = q
-            return _cb
+    with st.container(key=f"vx_followup_stream_{turn_id}"):
+        cols = st.columns(len(clean))
+        for idx, q_text in enumerate(clean):
+            def _make_cb(q=q_text):
+                def _cb():
+                    st.session_state["pending_prompt"] = q
+                return _cb
 
-        with cols[idx]:
-            st.button(
-                f"👉 {q_text}",
-                key=f"stream_fup_{turn_id}_{idx}",
-                use_container_width=True,
-                on_click=_make_cb(q_text),
-            )
+            with cols[idx]:
+                st.button(
+                    q_text,
+                    key=f"stream_fup_{turn_id}_{idx}",
+                    use_container_width=True,
+                    on_click=_make_cb(q_text),
+                )
 
 
 def _render_layer2_data(
@@ -144,11 +145,26 @@ def _render_layer2_data(
                                 y=num_cols[0],
                                 template="plotly_dark",
                             )
-                            fb_fig.update_layout(height=320, margin=dict(l=20, r=20, t=24, b=20))
-                            st.plotly_chart(fb_fig, use_container_width=True, key=f"stream_fb_{turn_id}")
+                            fb_fig.update_layout(autosize=True, height=320, margin=dict(l=24, r=20, t=24, b=32))
+                            st.plotly_chart(
+                                fb_fig,
+                                use_container_width=True,
+                                config={"responsive": True, "displayModeBar": False},
+                                key=f"stream_fb_{turn_id}",
+                            )
                     except Exception:
                         pass
-            st.dataframe(df.head(100), use_container_width=True, hide_index=True)
+            from apps.web.ui.components.table_output import render_adaptive_dataframe
+            render_adaptive_dataframe(
+                df,
+                display_df=df,
+                hide_index=True,
+                turn_id=f"stream_prev_{turn_id}",
+                is_en=is_en,
+                title=user_query,
+                max_preview_rows=100,
+                show_expand_button=False,
+            )
         if sql:
             with st.expander("Technical Details (SQL)" if is_en else "Chi tiết Kỹ thuật (SQL)", expanded=False):
                 st.code(sql, language="sql")
@@ -389,13 +405,14 @@ def render_streaming_turn(
     final_result["lang"] = active_lang
 
     if latest_df is not None and not latest_df.empty:
-        data_slot.empty()
-        insight_slot.empty()
+        # Render full result cleanly into followup_slot BEFORE clearing preview slots to avoid blank flash
         with followup_slot.container():
             try:
                 from apps.web.ui.components import render_result
 
                 render_result(final_result, turn_id=f"res_{turn_id}")
+                data_slot.empty()
+                insight_slot.empty()
             except Exception:
                 _render_layer2_data(
                     data_slot,

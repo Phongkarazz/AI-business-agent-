@@ -63,7 +63,10 @@ def execute_prompt_turn(
                     st.session_state["focused_turn_idx"] = None
                     st.rerun()
 
-            st.chat_message("user").write(format_user_display(turn["query"]))
+            st.chat_message("user").markdown(
+                f'<div class="vx-user-msg">{format_user_display(turn["query"])}</div>',
+                unsafe_allow_html=True,
+            )
             with st.chat_message("assistant"):
                 try:
                     render_result(turn, turn_id=f"focused_{focused_turn_idx}")
@@ -74,7 +77,10 @@ def execute_prompt_turn(
     elif history:
         # Hiển thị toàn bộ lịch sử hội thoại
         for i, turn in enumerate(history):
-            st.chat_message("user").write(format_user_display(turn["query"]))
+            st.chat_message("user").markdown(
+                f'<div class="vx-user-msg">{format_user_display(turn["query"])}</div>',
+                unsafe_allow_html=True,
+            )
             with st.chat_message("assistant"):
                 try:
                     render_result(turn, turn_id=f"hist{i}")
@@ -83,9 +89,10 @@ def execute_prompt_turn(
                     if st.button("Tải lại lượt này", key=f"retry_hist_{i}"):
                         st.rerun()
 
-    # 4.3 Màn hình Khám phá Dữ liệu Chuẩn Thi đấu (Perplexity / CPO Standard)
+    # 4.3 Màn hình Khám phá Dữ liệu (scoped strictly to vx_welcome_starter)
     if not history and focused_turn_idx is None and not prompt_to_run and view_mode == "chat":
-        with st.container():
+        with st.container(key="vx_welcome_starter"):
+            st.markdown('<div class="vx-welcome-marker" style="display:none;"></div>', unsafe_allow_html=True)
             engine = st.session_state.get("engine")
             tables = get_table_names(engine)
             schema_context = st.session_state.get("schema_context", "")
@@ -113,29 +120,9 @@ def execute_prompt_turn(
 
             curr_lang = get_current_language()
 
-            # Cấu hình phong cách Model AI (Claude / Gemini): Căn giữa chính giữa màn hình (Vertical & Horizontal Centering)
+            # Welcome Hero Styling scoped strictly to vx_welcome_starter (never narrows Active Chat)
             st.markdown("""
             <style>
-            /* Toàn bộ vùng hiển thị được căn giữa hoàn hảo theo chuẩn Claude & Gemini */
-            .main .block-container {
-                min-height: calc(100vh - 4.5rem) !important;
-                display: flex !important;
-                flex-direction: column !important;
-                justify-content: center !important;
-                align-items: center !important;
-                padding-top: 1rem !important;
-                padding-bottom: 2.5rem !important;
-                max-width: 900px !important;
-            }
-            .main .block-container > div[data-testid="stVerticalBlock"] {
-                margin-top: auto !important;
-                margin-bottom: auto !important;
-                width: 100% !important;
-                max-width: 860px !important;
-                display: flex !important;
-                flex-direction: column !important;
-                justify-content: center !important;
-            }
             .hero-container {
                 text-align: center !important;
                 padding: 8px 0 14px 0 !important;
@@ -143,7 +130,7 @@ def execute_prompt_turn(
                 margin: 0 auto !important;
             }
             .hero-title {
-                font-size: clamp(2.4rem, 3.8vw, 3.1rem) !important;
+                font-size: clamp(2.1rem, 3.6vw, 3rem) !important;
                 font-weight: 800 !important;
                 color: #F8FAFC !important;
                 letter-spacing: -0.03em !important;
@@ -220,10 +207,10 @@ def execute_prompt_turn(
                         with cols[card_idx]:
                             with st.container(border=True):
                                 st.markdown(f"""
-                                <div style="font-size: 0.92rem; font-weight: 700; color: #FFFFFF !important; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; min-height: 44px;">
-                                    <span>{card['icon']}</span> <span>{card['title']}</span>
+                                <div style="font-size: 0.92rem; font-weight: 700; color: #FFFFFF !important; margin-bottom: 6px; line-height: 1.38; min-height: 40px;">
+                                    {card['title']}
                                 </div>
-                                <div style="font-size: 0.8rem; color: #CBD5E1 !important; min-height: 72px; line-height: 1.4; margin-bottom: 8px;">
+                                <div style="font-size: 0.8rem; color: #CBD5E1 !important; min-height: 64px; line-height: 1.44; margin-bottom: 10px;">
                                     {card['desc']}
                                 </div>
                                 """, unsafe_allow_html=True)
@@ -316,13 +303,19 @@ def execute_prompt_turn(
                 append_turn(_sid, result, source=_src)
             except Exception:
                 pass
-            st.chat_message("user").write(format_user_display(prompt_to_run))
+            st.chat_message("user").markdown(
+                f'<div class="vx-user-msg">{format_user_display(prompt_to_run)}</div>',
+                unsafe_allow_html=True,
+            )
             with st.chat_message("assistant"):
                 render_result(result, turn_id=f"cache_{len(st.session_state['history']) - 1}")
         else:
             from apps.web.ui.stream_renderer import render_streaming_turn
 
-            st.chat_message("user").write(format_user_display(prompt_to_run))
+            st.chat_message("user").markdown(
+                f'<div class="vx-user-msg">{format_user_display(prompt_to_run)}</div>',
+                unsafe_allow_html=True,
+            )
             with st.chat_message("assistant"):
                 loading_guard_placeholder = st.empty()
                 loading_guard_placeholder.markdown(render_loading_stale_guard_css(), unsafe_allow_html=True)

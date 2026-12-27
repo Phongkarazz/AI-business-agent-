@@ -2,12 +2,10 @@
 
 CSS_PART_1 = """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
-
-        /* Main Dashboard Background & Vietnamese-Safe Typography */
+        /* Main Dashboard Fluid Wide Canvas (matches app_styles/tokens.py) */
         .block-container,
         [data-testid="stMainBlockContainer"] {
-            max-width: 1280px !important;
+            max-width: var(--vx-canvas-dash, min(1560px, 96vw)) !important;
             width: 100% !important;
             padding-left: 1.75rem !important;
             padding-right: 1.75rem !important;
@@ -55,6 +53,18 @@ CSS_PART_1 = """
             div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) > div[data-testid="stColumn"] {
                 flex: 1 1 calc(50% - 12px) !important;
                 min-width: calc(50% - 12px) !important;
+            }
+        }
+        @media (max-width: 640px) {
+            div[data-testid="stHorizontalBlock"]:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber) > div[data-testid="stColumn"] {
+                flex: 1 1 100% !important;
+                min-width: 100% !important;
+            }
+            .block-container,
+            [data-testid="stMainBlockContainer"] {
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+                padding-top: 3.5rem !important;
             }
         }
 

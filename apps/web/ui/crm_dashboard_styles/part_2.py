@@ -168,28 +168,24 @@ CSS_PART_2 = """            border: 1px solid rgba(245, 158, 11, 0.34) !importan
             font-weight: 600;
             font-size: 0.96rem;
             color: #F8FAFC;
-            margin-bottom: 4px;
+            margin-bottom: 6px;
             display: flex;
             align-items: center;
             gap: 8px;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            height: 26px !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            min-height: 26px !important;
+            line-height: 1.35 !important;
         }
         .nav-hub-desc {
             font-size: 0.82rem;
             color: #94A3B8;
-            line-height: 1.42;
-            height: 58px !important;
-            min-height: 58px !important;
-            max-height: 58px !important;
+            line-height: 1.45;
+            min-height: 48px !important;
             font-weight: 400;
-            display: -webkit-box !important;
-            -webkit-line-clamp: 3 !important;
-            -webkit-box-orient: vertical !important;
-            overflow: hidden !important;
-            margin-bottom: 6px !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            margin-bottom: 8px !important;
         }
 
         /* Clean Compact Dashboard Action Buttons */
@@ -247,6 +243,17 @@ CSS_PART_2 = """            border: 1px solid rgba(245, 158, 11, 0.34) !importan
             color: #CBD5E1;
             margin-bottom: 14px;
             font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            div[data-testid="stHorizontalBlock"] .stButton > button,
+            div[data-testid="stHorizontalBlock"] [class*="st-key-btn_zoom_"] .stButton > button,
+            div[data-testid="stHorizontalBlock"] [class*="st-key-btn_zoom_"] button {
+                min-height: 44px !important;
+                min-width: 44px !important;
+                height: auto !important;
+                padding: 8px 12px !important;
+            }
         }
     </style>
     """

@@ -2,42 +2,10 @@
 
 APP_CSS_PART_1 = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
-    
-    html, body, .stApp, [class*="css"],
-    [data-testid="stMarkdownContainer"],
-    [data-testid="stMarkdownContainer"] p,
-    [data-testid="stMarkdownContainer"] div,
-    [data-testid="stMarkdownContainer"] span:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded),
-    [data-testid="stMarkdownContainer"] li,
-    [data-testid="stTabs"] button p,
-    [data-testid="stRadio"] label p,
-    [data-testid="stRadio"] label span {
-        font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-    }
-    
-    /* Global Dark Neutral SaaS Theme (Linear / Vercel / Stripe Aesthetic) */
-    :root {
-        --vx-bg-page: #0B0D12;
-        --vx-bg-sidebar: #0F1219;
-        --vx-bg-surface: #11141C;
-        --vx-bg-elevated: #171B26;
-        --vx-border: rgba(255, 255, 255, 0.08);
-        --vx-border-hover: rgba(255, 255, 255, 0.16);
-        --vx-text-primary: #F8FAFC;
-        --vx-text-secondary: #94A3B8;
-        --vx-text-muted: #64748B;
-        --vx-accent: #2563EB;
-        --vx-accent-hover: #3B82F6;
-        --vx-positive: #10B981;
-        --vx-warning: #F59E0B;
-        --vx-negative: #EF4444;
-    }
+    /* Typography and theme variables are declared in app_styles/tokens.py */
     .stApp {
-        background-color: #0B0D12 !important;
-        color: #F8FAFC !important;
+        background-color: var(--vx-bg-base, #0B0D12) !important;
+        color: var(--vx-text-primary, #F8FAFC) !important;
     }
 
     /* Ẩn thanh Chrome thừa mặc định của Streamlit nhưng BẢO VỆ nút mở/đóng Sidebar */
@@ -80,7 +48,10 @@ APP_CSS_PART_1 = """
     section[data-testid="stSidebar"] {
         border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
         background-color: #0F1219 !important;
-        min-width: 300px !important;
+    }
+    section[data-testid="stSidebar"][aria-expanded="true"] {
+        width: 296px;
+        min-width: 280px;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"],
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
@@ -97,13 +68,15 @@ APP_CSS_PART_1 = """
         padding-left: 2px !important;
     }
 
-    /* Tối ưu khoảng đệm trên cùng & Căn giữa cân xứng khi full màn hình */
-    .block-container {
+    /* Fluid Wide Workspace Canvas (1480px cap on desktop, responsive padding on smaller screens) */
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
         padding-top: 1.4rem !important;
-        padding-bottom: 2.8rem !important;
+        padding-bottom: 3rem !important;
         padding-left: 2rem !important;
         padding-right: 2rem !important;
-        max-width: 1040px !important;
+        max-width: var(--vx-canvas-chat, min(1480px, 96vw)) !important;
+        width: 100% !important;
         margin-left: auto !important;
         margin-right: auto !important;
     }
