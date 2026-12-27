@@ -224,9 +224,9 @@ def _sp_sp_sp_sp_render_smart_chart_s2_b1_s3_b4(*, c=None, df=None, is_en=None, 
 
         max_val = float(plot_df[measure_cols[0]].max()) if not plot_df.empty else 0
 
-        # Dành không gian bên phải để nhãn text outside không bị cắt hay chạm biên
+        # Dành không gian bên phải để nhãn text outside không bị cắt hay chạm biên (kể cả trên mobile 375px)
         if max_val > 0:
-            extra_pad = 1.32 if (vs_tb_col is not None and is_pct) else 1.22
+            extra_pad = 1.42 if (vs_tb_col is not None and is_pct) else 1.38
             fig.update_xaxes(range=[0, max_val * extra_pad])
 
         max_name_len = max((len(str(v)) for v in plot_df[label_name]), default=10)
@@ -266,7 +266,7 @@ def _sp_sp_sp_sp_render_smart_chart_s2_b1_s3_b4(*, c=None, df=None, is_en=None, 
     else:
         st.info("Không tìm thấy cột phù hợp để làm nhãn biểu đồ.")
         return (True, (None))
-    return (False, (k, v))
+    return (False, (k, v, locals().get("fig")))
 
 
 def _sp_sp_sp_render_smart_chart_s2_b1_s4(*, df=None, fig=None, turn_id=None, user_query=None, **_extra):

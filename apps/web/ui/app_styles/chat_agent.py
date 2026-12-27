@@ -17,34 +17,50 @@ APP_CSS_CHAT_AGENT = """
     /* User message pill (Claude / Antigravity compact elevated surface) */
     [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
     [data-testid="stChatMessage"]:has(.vx-user-msg) {
-        padding-top: 1.1rem !important;
-        padding-bottom: 0.4rem !important;
+        padding-top: 1.05rem !important;
+        padding-bottom: 0.35rem !important;
+        align-items: center !important;
     }
     [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"],
     [data-testid="stChatMessage"]:has(.vx-user-msg) [data-testid="stChatMessageContent"] {
-        background: var(--vx-bg-user-pill, #1A2234) !important;
-        border: 1px solid var(--vx-border-subtle, rgba(255, 255, 255, 0.08)) !important;
-        border-radius: 14px !important;
-        padding: 11px 16px !important;
-        max-width: min(var(--vx-prose-measure, 78ch), 90%) !important;
-        width: fit-content !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
         min-width: 0 !important;
         box-shadow: none !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"],
+    [data-testid="stChatMessage"]:has(.vx-user-msg) [data-testid="stMarkdownContainer"] {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: auto !important;
+        max-width: min(var(--vx-prose-measure, 78ch), 94%) !important;
     }
     [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stMarkdownContainer"] p,
     [data-testid="stChatMessage"]:has(.vx-user-msg) [data-testid="stMarkdownContainer"] p {
-        margin-bottom: 0 !important;
+        margin: 0 !important;
         color: #F1F5F9 !important;
         font-size: 0.96rem !important;
-        line-height: 1.5 !important;
+        line-height: 1.45 !important;
         font-weight: 500 !important;
     }
     .vx-user-msg {
+        display: inline-block;
+        background: var(--vx-bg-user-pill, #1A2234);
+        border: 1px solid var(--vx-border-subtle, rgba(255, 255, 255, 0.09));
+        border-radius: 14px;
+        padding: 10px 16px;
         color: #F1F5F9;
         font-size: 0.96rem;
-        line-height: 1.5;
+        line-height: 1.45;
         font-weight: 500;
         overflow-wrap: anywhere;
+        max-width: min(var(--vx-prose-measure, 78ch), 94%);
     }
 
     /* Subtle compact avatars */

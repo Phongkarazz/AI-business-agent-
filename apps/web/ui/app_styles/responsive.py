@@ -184,13 +184,19 @@ APP_CSS_RESPONSIVE = """
         }
 
         /* Accessible touch targets (>= 44px) and wrap-safe labels across all main controls */
-        [data-testid="stMain"] .stButton > button,
-        [data-testid="stMain"] [data-testid="stFormSubmitButton"] > button,
-        [data-testid="stMain"] [data-testid="stBaseButton-primary"],
-        [data-testid="stMain"] [data-testid="stBaseButton-secondary"],
-        [data-testid="stMain"] .stDownloadButton > button,
-        [data-testid="stMain"] .stLinkButton > a,
-        [data-testid="stMain"] [data-testid="stPopover"] > button,
+        section[data-testid="stMain"] .stButton > button,
+        section[data-testid="stMain"] .stDownloadButton > button,
+        section[data-testid="stMain"] .stLinkButton > a,
+        section[data-testid="stMain"] [data-testid="stPopover"] > button,
+        section[data-testid="stMain"] [data-testid="stFormSubmitButton"] > button,
+        section[data-testid="stMain"] [data-testid="stBaseButton-primary"],
+        section[data-testid="stMain"] [data-testid="stBaseButton-secondary"],
+        section[data-testid="stMain"] [data-testid="stTabsContent"] .stButton > button,
+        section[data-testid="stMain"] [data-testid="stTabsContent"] .stDownloadButton > button,
+        section[data-testid="stMain"] [data-testid="stChatMessage"] button,
+        [data-testid="stMain"] .stButton button,
+        [data-testid="stMain"] .stDownloadButton button,
+        [data-testid="stMain"] [data-testid="stPopover"] button,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button,
         [data-testid="stExpandSidebarButton"],
         [data-testid="stExpandSidebarButton"] > button {

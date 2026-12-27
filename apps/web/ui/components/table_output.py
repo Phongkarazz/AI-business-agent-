@@ -146,6 +146,7 @@ def render_adaptive_dataframe(
             unsafe_allow_html=True,
         )
 
+    st.markdown('<div style="height: 10px;"></div>', unsafe_allow_html=True)
     _render_st_dataframe(
         shown_df,
         column_config=column_config,

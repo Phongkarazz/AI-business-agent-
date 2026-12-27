@@ -109,5 +109,26 @@ class TestResponsiveLayoutAndHygiene(unittest.TestCase):
         self.assertIn("vx-user-msg", runner_src)
 
 
+    def test_horizontal_bar_chart_returns_fig(self) -> None:
+        import pandas as pd
+        from unittest.mock import MagicMock, patch
+        import streamlit as st
+        from apps.web.visualization.charts import render_smart_chart
+
+        df = pd.DataFrame(
+            {"Product": ["P1", "P2", "P3", "P4", "P5"], "TotalSales": [500, 400, 300, 200, 100]}
+        )
+        with (
+            patch.object(st, "columns", return_value=(MagicMock(), MagicMock())),
+            patch.object(st, "caption"),
+            patch.object(st, "button", return_value=False),
+            patch.object(st, "plotly_chart") as mock_pc,
+            patch.object(st, "info"),
+        ):
+            fig = render_smart_chart(df, "Tự động", "t_hbar", "Top 10 sản phẩm có doanh thu cao nhất")
+        self.assertIsNotNone(fig)
+        self.assertTrue(mock_pc.called)
+
+
 if __name__ == "__main__":
     unittest.main()
