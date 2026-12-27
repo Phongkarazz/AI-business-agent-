@@ -50,7 +50,7 @@ class TestFollowupButtonsUI(unittest.TestCase):
         at.run(timeout=15)
         self.assertFalse(at.exception)
 
-        compat_btns = [b for b in at.button if b.label.startswith("💬 ")]
+        compat_btns = [b for b in at.button if str(b.key or "").startswith("btn_exp_followup_")]
         self.assertEqual(len(compat_btns), 3)
 
         compat_btns[1].click().run(timeout=15)
@@ -83,10 +83,10 @@ class TestFollowupButtonsUI(unittest.TestCase):
         at.run(timeout=15)
         self.assertFalse(at.exception)
 
-        fup_btns = [b for b in at.button if b.label.startswith("👉 ")]
+        fup_btns = [b for b in at.button if str(b.key or "").startswith("btn_fup_")]
         self.assertEqual(len(fup_btns), 2)
-        self.assertEqual(fup_btns[0].label, "👉 Doanh Thu theo Team?")
-        self.assertEqual(fup_btns[1].label, "👉 Top 5 sản phẩm bán chạy nhất?")
+        self.assertEqual(fup_btns[0].label, "Doanh Thu theo Team?")
+        self.assertEqual(fup_btns[1].label, "Top 5 sản phẩm bán chạy nhất?")
 
         fup_btns[0].click().run(timeout=15)
         self.assertFalse(at.exception)
@@ -106,7 +106,7 @@ class TestFollowupButtonsUI(unittest.TestCase):
         at.run(timeout=15)
         self.assertFalse(at.exception)
 
-        empty_btns = [b for b in at.button if b.label.startswith("💬 ")]
+        empty_btns = [b for b in at.button if str(b.key or "").startswith("btn_empty_followup_")]
         self.assertEqual(len(empty_btns), 1)
         empty_btns[0].click().run(timeout=15)
         self.assertEqual(
@@ -171,7 +171,7 @@ class TestFollowupButtonsUI(unittest.TestCase):
                 at.run(timeout=20)
                 self.assertFalse(at.exception)
 
-                compat_btns = [b for b in at.button if b.label.startswith("💬 ")]
+                compat_btns = [b for b in at.button if str(b.key or "").startswith("btn_exp_followup_")]
                 self.assertEqual(len(compat_btns), 3)
 
                 # Click compatible suggested query button
@@ -186,7 +186,7 @@ class TestFollowupButtonsUI(unittest.TestCase):
                 self.assertIsNone(at.session_state["submitted_query"])
 
                 # Click bottom follow-up button rendered on the newly appended turn
-                fup_btns = [b for b in at.button if b.label.startswith("👉 ")]
+                fup_btns = [b for b in at.button if str(b.key or "").startswith("btn_fup_")]
                 self.assertEqual(len(fup_btns), 2)
                 fup_btns[1].click().run(timeout=20)
                 self.assertFalse(at.exception)

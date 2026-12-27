@@ -239,7 +239,7 @@ class TestDashboardRenderingPart2(_TestDashboardRenderingBase, unittest.TestCase
         # Non-chat surfaces must be isolated inside st.container() at main[1] so chatMessage replaces them atomically
         self.assertRegex(app_src, r'if view_mode == "dashboard" and not prompt_to_run:\s+with st\.container\(\):\s+render_crm_dashboard\(\)')
         self.assertRegex(app_src, r'elif view_mode == "evolution" and not prompt_to_run:\s+with st\.container\(\):')
-        self.assertRegex(app_src, r'if not history and focused_turn_idx is None and not prompt_to_run and view_mode == "chat":\s+with st\.container\(\):')
+        self.assertRegex(app_src, r'if not history and focused_turn_idx is None and not prompt_to_run and view_mode == "chat":\s+with st\.container\([^)]*\):')
         # Focused turn reset must occur BEFORE routing when prompt_to_run is active
         reset_m = _re.search(r'if prompt_to_run:\s+focused_turn_idx = None', app_src)
         route_m = _re.search(r'if view_mode == "dashboard" and not prompt_to_run:', app_src)

@@ -283,7 +283,7 @@ class TestDashboardRenderingPart1(_TestDashboardRenderingBase, unittest.TestCase
         tab_labels = [t.label for t in at_chat.tabs]
         main_tab_labels = [
             lbl for lbl in tab_labels
-            if lbl not in ("🚀 Telegram Bot", "📧 Gửi Email (Gmail / SMTP)", "📧 Email (Gmail / SMTP)")
+            if lbl not in ("Telegram Bot", "Gửi Email (Gmail / SMTP)", "Email (Gmail / SMTP)")
         ]
         self.assertEqual(len(main_tab_labels), 6)
         for forbidden_tab in ("Hội đồng 5 Agent", "5-Agent Matrix"):
