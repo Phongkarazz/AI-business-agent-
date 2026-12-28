@@ -274,10 +274,24 @@ class _DataMatePromptMixin:
                     f"- Bảng `{t.table_name}`: {', '.join(getattr(c, 'sql_name', str(c)) for c in t.columns)}"
                     for t in tables[:10]
                 ]
+            bare_check = missing_col.split(".", 1)[-1].strip().lower()
+            exists_anywhere = any(
+                getattr(c, "sql_name", str(c)).lower() == bare_check
+                for t in tables
+                for c in t.columns
+            )
+            drop_clause_hint = (
+                f"\nBẮT BUỘC: Cột `{missing_col}` KHÔNG tồn tại ở bất kỳ bảng nào trong CSDL này — "
+                f"hãy XÓA HOÀN TOÀN điều kiện lọc/biểu thức dùng `{missing_col}` khỏi câu SQL "
+                "(hoặc thay bằng tên cột có thật trong danh sách trên)!"
+                if not exists_anywhere
+                else ""
+            )
             repair_hints.append(
                 f"Cảnh báo cột sai: `{missing_col}` KHÔNG tồn tại trong cấu trúc hiện tại!\n"
                 + join_hint
                 + "\n".join(matched_tables)
+                + drop_clause_hint
                 + "\nNếu bảng chỉ có cột số lượng và đơn giá (`so_luong*` * `gia*`), hãy tự nhân 2 cột đó thay vì gọi cột không tồn tại."
             )
         col_hint = ("\n\n".join(repair_hints) + "\n\n") if repair_hints else ""

@@ -277,8 +277,16 @@ def classify_expected_type(question: str) -> QuestionAnalysis:
     ):
         return QuestionAnalysis(expected_type="boolean")
 
-    # 3. Percent
+    # 3. Percent (distinguish grouped share breakdown tables from single scalar percentages)
     if is_percent:
+        if re.search(
+            r"\b(?:cua\s+tung|theo\s+tung|tung\s+(?:loai|nhom|kenh|khach|mon|san\s+pham|mat\s+hang|thuoc|vat\s+lieu|nhan\s+vien|cua\s+hang|chi\s+nhanh)"
+            r"|moi\s+(?:loai|nhom|kenh|khach|mon|san\s+pham|mat\s+hang)"
+            r"|by\s+(?:category|type|group|channel|product|customer)"
+            r"|each\s+(?:category|type|group|channel|product|customer))\b",
+            qn,
+        ):
+            return QuestionAnalysis(expected_type="table", money_like=False)
         return QuestionAnalysis(expected_type="percent")
 
     # 4. Date ("ngày nào" / "tháng nào")

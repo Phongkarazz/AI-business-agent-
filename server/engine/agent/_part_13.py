@@ -375,6 +375,12 @@ def _verify_sql_semantics_tail(
                 True,
             )
 
+    from server.engine.agent.semantic_guards import verify_extended_semantics
+
+    ext_verdict = verify_extended_semantics(sql, sql_res, question, knowledge, analysis)
+    if ext_verdict is not None:
+        return ext_verdict
+
     return verify_result_sanity_bounds(
         sql, sql_res, question, knowledge, analysis, entity_matches=entity_matches or ()
     )
