@@ -129,6 +129,11 @@ class TestResponsiveLayoutAndHygiene(unittest.TestCase):
         self.assertIsNotNone(fig)
         self.assertTrue(mock_pc.called)
 
+    def test_sidebar_expanded_width_is_capped_and_main_canvas_bounded(self) -> None:
+        self.assertIn("max-width: 300px !important", APP_MAIN_CSS)
+        self.assertIn("flex: 0 0 280px !important", APP_MAIN_CSS)
+        self.assertIn("box-sizing: border-box !important", APP_MAIN_CSS)
+
 
 if __name__ == "__main__":
     unittest.main()

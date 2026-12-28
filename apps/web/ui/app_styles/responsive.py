@@ -82,6 +82,7 @@ APP_CSS_RESPONSIVE = """
     [data-testid="stDataFrame"] {
         max-width: 100% !important;
         width: 100% !important;
+        min-width: 0 !important;
     }
     [data-testid="stAppViewContainer"],
     [data-testid="stMain"] {
@@ -95,8 +96,14 @@ APP_CSS_RESPONSIVE = """
         }
     }
 
-    /* Tablet Breakpoint (641px - 1024px): 2-column KPI grid */
+    /* Tablet Breakpoint (641px - 1024px): 2-column KPI grid & compact sidebar */
     @media (max-width: 1024px) and (min-width: 641px) {
+        section[data-testid="stSidebar"][aria-expanded="true"] {
+            width: 248px !important;
+            min-width: 236px !important;
+            max-width: 260px !important;
+            flex: 0 0 248px !important;
+        }
         .block-container,
         [data-testid="stMainBlockContainer"] {
             max-width: 100% !important;
