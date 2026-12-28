@@ -28,6 +28,26 @@ _STATUS_VAL_RE = re.compile(
     re.IGNORECASE,
 )
 _DATE_OR_NUM_RE = re.compile(r"^(?:\d{4}[-/]\d{1,2}(?:[-/]\d{1,2})?|\d+(?:[.,]\d+)?%?)$")
+_CUST_COL_RE = re.compile(
+    r"^(?:ten_?khach(?:_?hang)?|khach_?hang|ho_?va_?ten|ho_?ten|ten_?kh|customer(?:_?name)?|company_?name)$",
+    re.IGNORECASE,
+)
+_ITEM_COL_RE = re.compile(
+    r"^(?:mon_?cam|ten_?mon|ten_?thuoc|ten_?hang|ten_?sp|ten_?vl|vat_?lieu|san_?pham|mat_?hang|product(?:_?name)?|item(?:_?name)?)$",
+    re.IGNORECASE,
+)
+_DOC_ID_COL_RE = re.compile(
+    r"^(?:so_?bn|so_?hd|so_?phieu|ma_?don(?:_?hang)?|ma_?hd|ma_?phieu|order_?id|invoice_?id)$",
+    re.IGNORECASE,
+)
+_ASKS_ITEM_RE = re.compile(
+    r"\b(?:mon\s+nao|top\s*\d*\s*mon|san\s+pham\s+nao|top\s*\d*\s*san\s+pham|mat\s+hang\s+nao|top\s*\d*\s*mat\s+hang|thuoc\s+nao|top\s*\d*\s*thuoc|vat\s+lieu\s+nao)\b",
+    re.IGNORECASE,
+)
+_ASKS_CUST_RE = re.compile(
+    r"\b(?:khach\s+hang\s+nao|khach\s+nao|top\s*\d*\s*khach|ai\s+(?:mua|chi|cam|no|co\s+doanh\s+thu))\b",
+    re.IGNORECASE,
+)
 
 
 def _try_float(val: Any) -> Optional[float]:
@@ -149,6 +169,55 @@ def _check_unrequested_categorical_filters(
     return None
 
 
+def _check_entity_dimension_mismatch(
+    sql_low: str,
+    sql_res: SQLExecutionResult,
+    qn: str,
+    knowledge: Any,
+) -> Optional[Tuple[bool, str, bool]]:
+    """Reject SQL grouping by customer/doc-ID when user asks for items, or by item when user asks for customers."""
+    cols = list(sql_res.columns or ())
+    if not cols:
+        return None
+    first_col = str(cols[0]).strip().lower()
+    m_grp = re.search(r"\bgroup\s+by\s+(?:norm_vn\s*\(\s*)?(?:[a-z0-9_]+\.)?([a-z0-9_]+)", sql_low)
+    grp_col = m_grp.group(1).lower() if m_grp else ""
+    check_cols = [c for c in (first_col, grp_col) if c]
+
+    ws = getattr(knowledge, "workspace", None)
+    tables_dict = getattr(ws, "tables", None) or {}
+    all_cols = [
+        getattr(c, "sql_name", str(c))
+        for tp in tables_dict.values()
+        for c in getattr(tp, "columns", ())
+    ]
+    item_cols = [c for c in all_cols if _ITEM_COL_RE.match(c)]
+    cust_cols = [c for c in all_cols if _CUST_COL_RE.match(c)]
+
+    asks_item = bool(_ASKS_ITEM_RE.search(qn)) and not re.search(r"\b(?:khach|khach\s+hang|customer|nguoi\s+mua)\b", qn)
+    if asks_item and item_cols and not any(_ITEM_COL_RE.match(c) for c in check_cols):
+        bad = next((c for c in check_cols if _CUST_COL_RE.match(c) or _DOC_ID_COL_RE.match(c)), None)
+        if bad:
+            return (
+                False,
+                f"LỖI SAI CỘT ĐỐI TƯỢNG: Câu hỏi hỏi về MÓN/SẢN PHẨM nhưng SQL lại gom theo `{bad}` (khách hàng / mã phiếu)! "
+                f"Bắt buộc dùng cột món/sản phẩm `{item_cols[0]}` (`SELECT MIN(TRIM({item_cols[0]})) AS {item_cols[0]}, ... GROUP BY NORM_VN({item_cols[0]})`).",
+                True,
+            )
+
+    asks_cust = bool(_ASKS_CUST_RE.search(qn)) and not _ASKS_ITEM_RE.search(qn)
+    if asks_cust and cust_cols and not any(_CUST_COL_RE.match(c) for c in check_cols):
+        bad = next((c for c in check_cols if _ITEM_COL_RE.match(c) or _DOC_ID_COL_RE.match(c)), None)
+        if bad:
+            return (
+                False,
+                f"LỖI SAI CỘT ĐỐI TƯỢNG: Câu hỏi hỏi về KHÁCH HÀNG nhưng SQL lại gom theo `{bad}`! "
+                f"Bắt buộc dùng cột khách hàng `{cust_cols[0]}` (`SELECT MIN(TRIM({cust_cols[0]})) AS {cust_cols[0]}, ... GROUP BY NORM_VN({cust_cols[0]})`).",
+                True,
+            )
+    return None
+
+
 def verify_extended_semantics(
     sql: str,
     sql_res: SQLExecutionResult,
@@ -162,6 +231,7 @@ def verify_extended_semantics(
     qn = norm_vn(question or "")
 
     for check_res in (
+        _check_entity_dimension_mismatch(sql_low, sql_res, qn, knowledge),
         _check_grouped_share_breakdown(sql, sql_low, sql_res, qn),
         _check_duplicate_norm_entities(sql_low, sql_res),
         _check_unrequested_categorical_filters(sql, qn, knowledge),

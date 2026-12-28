@@ -56,7 +56,7 @@ def build_extreme_comparison_sql_spec(
 
     money_priority = (
         "doanh_thu", "doanhthu", "thanh_tien", "thanhtien", "tong_tien", "tongtien",
-        "tien_hang", "tienhang", "tong_doanh_thu", "revenue", "total_revenue",
+        "tien_hang", "tienhang", "tien_cam", "tong_doanh_thu", "revenue", "total_revenue",
         "sales", "total_sales", "amount", "total_amount", "gia_tri", "profit",
         "loi_nhuan", "salary", "chi_phi", "so_tien", "sotien", "st_vnd",
     )
@@ -149,11 +149,11 @@ def build_extreme_comparison_sql_spec(
         (r"\b(?:nhom\s+hang|danh\s+muc|category)\b", r"^(?:nhom_?hang|danh_?muc|category|categoryname)$"),
         (r"\bkenh\b", r"^(?:kenh_?ban|kenh|channel)$"),
         (r"\b(?:nha\s+cung\s+cap|ncc)\b", r"^(?:nha_?cung_?cap|ten_?ncc|supplier|companyname)$"),
-        (r"\bkhach(?:\s+hang)?\b", r"^(?:ten_?khach_?hang|khach_?hang|ten_?kh|customer|companyname)$"),
+        (r"\bkhach(?:\s+hang)?\b", r"^(?:ten_?khach_?hang|ten_?khach|khach_?hang|ten_?kh|ho_?va_?ten|customer|companyname)$"),
         (r"\bthuoc\b", r"^(?:ten_?thuoc|thuoc)$"),
-        (r"\bmon\b", r"^(?:ten_?mon|mon)$"),
+        (r"\bmon\b", r"^(?:ten_?mon|mon_?cam|mon)$"),
         (r"\bvat\s+lieu\b", r"^(?:ten_?vl|vat_?lieu)$"),
-        (r"\b(?:san\s+pham|mat\s+hang|hang\s+hoa)\b", r"^(?:ten_?thuoc|ten_?mon|ten_?vl|vat_?lieu|ten_?hang|ten_?sp|san_?pham|productname|product)$"),
+        (r"\b(?:san\s+pham|mat\s+hang|hang\s+hoa)\b", r"^(?:ten_?thuoc|ten_?mon|mon_?cam|ten_?vl|vat_?lieu|ten_?hang|ten_?sp|san_?pham|productname|product)$"),
         (r"\bnhan\s+vien\b", r"^(?:ten_?nhan_?vien|nhan_?vien|salesperson|employee)$"),
         (r"\bdon\s+vi\b", r"^(?:don_?vi|don_?vi_?tinh)$"),
         (r"\bngay\b", r"^(?:ngay_?gd|ngay_?ban|ngay_?dat|ngay_?nhap|ngay|orderdate)$"),
@@ -171,11 +171,11 @@ def build_extreme_comparison_sql_spec(
         )
     if dim_pick is None:
         dim_pick = _find_dim_by_regex(
-            r"^(?:ten_?thuoc|ten_?mon|vat_?lieu|ten_?vl|ten_?hang|ten_?sp|san_?pham|productname|product)$"
+            r"^(?:ten_?thuoc|ten_?mon|mon_?cam|vat_?lieu|ten_?vl|ten_?hang|ten_?sp|san_?pham|productname|product)$"
         )
     if dim_pick is None:
         dim_pick = _find_dim_by_regex(
-            r"^(?:ten_?khach_?hang|khach_?hang|kenh_?ban|nha_?cung_?cap)$"
+            r"^(?:ten_?khach_?hang|ten_?khach|khach_?hang|kenh_?ban|nha_?cung_?cap)$"
         )
     if dim_pick is None:
         for tp, jk in candidate_tables:
@@ -183,7 +183,7 @@ def build_extreme_comparison_sql_spec(
                 cname = getattr(col, "sql_name", str(col))
                 cl = cname.lower()
                 if getattr(col, "inferred_type", "text") == "text" and not re.match(
-                    r"^(?:ma_|id$|trang_?thai|status|ngay|date|ghi_?chu|note)", cl
+                    r"^(?:ma_|id$|so_?(?:bn|hd|phieu|don|ct)$|trang_?thai|status|ngay|date|ghi_?chu|note)", cl
                 ):
                     dim_pick = (tp, cname, jk)
                     break
