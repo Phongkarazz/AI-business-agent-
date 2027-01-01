@@ -112,6 +112,8 @@ class TestProjectStore(unittest.TestCase):
         self.assertNotIn('view_mode"] = "settings"', btn_slice)
 
         self.assertIn("ws_btn_new_thread", workspace_src)
+        self.assertIn('key_suffix="sidebar_lang_switch"', sidebar_src)
+        self.assertNotIn("key_prefix=", sidebar_src)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,12 @@ import time
 import streamlit as st
 import server.database.business_upload as _biz_upload
 from apps.web.ui.projects_sidebar import render_antigravity_projects_sidebar
-from server.database.project_store import create_project_thread, slugify_project_id, upsert_project
+from server.database.project_store import (
+    create_project_thread,
+    list_project_threads,
+    slugify_project_id,
+    upsert_project,
+)
 from server.database.query_runner import sanitize_error
 from server.database.schema import (
     auto_extract_schema,
@@ -105,8 +110,16 @@ def perform_connection(
                     "run_local": bool(run_local),
                 },
             )
-            new_thread = create_project_thread(project_id)
-            active_sid = new_thread["session_id"]
+            existing_threads = list_project_threads(project_id, limit=5)
+            empty_thread = next(
+                (t for t in existing_threads if int(t.get("turn_count") or 0) == 0),
+                None,
+            )
+            if empty_thread is not None:
+                active_sid = empty_thread["session_id"]
+            else:
+                new_thread = create_project_thread(project_id)
+                active_sid = new_thread["session_id"]
         except Exception:
             active_sid = None
 

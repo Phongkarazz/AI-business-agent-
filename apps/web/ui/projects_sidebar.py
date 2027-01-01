@@ -158,42 +158,44 @@ def render_antigravity_projects_sidebar(
                     font-weight: 500 !important;
                     box-shadow: none !important;
                 }
-                [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+                [data-testid="stSidebar"] .stButton > button[kind="secondary"],
+                [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] {
                     background: transparent !important;
-                    border: 1px solid transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
                     color: #CBD5E1 !important;
                     justify-content: flex-start !important;
                     text-align: left !important;
+                    min-height: 30px !important;
+                    padding: 4px 8px !important;
+                    border-radius: 7px !important;
                 }
-                [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+                [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover,
+                [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"]:hover {
                     background: rgba(255, 255, 255, 0.06) !important;
-                    border-color: transparent !important;
+                    border: none !important;
                     color: #F8FAFC !important;
                 }
-                [data-testid="stSidebar"] div[class*="st-key-vx_active_th_"] .stButton > button {
+                [data-testid="stSidebar"] div[class*="st-key-vx_active_th_"] .stButton > button,
+                [data-testid="stSidebar"] div[class*="st-key-vx_active_th_"] button[data-testid="stBaseButton-secondary"] {
                     background: rgba(255, 255, 255, 0.09) !important;
                     color: #F8FAFC !important;
                     font-weight: 600 !important;
                 }
-                [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] .stButton > button {
+                [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] button {
+                    padding: 4px 4px !important;
+                    font-size: 0.77rem !important;
+                    white-space: nowrap !important;
+                    justify-content: center !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] .stButton > button,
+                [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] button[data-testid="stBaseButton-primary"] {
                     background: #2563EB !important;
                     color: #FFFFFF !important;
                     border: 1px solid rgba(255, 255, 255, 0.08) !important;
                     min-height: 34px !important;
                     border-radius: 8px !important;
                     justify-content: center !important;
-                }
-                [data-testid="stSidebar"] div[class*="st-key-sb_hdr_add_proj"] .stButton > button {
-                    min-height: 24px !important;
-                    height: 24px !important;
-                    padding: 0 6px !important;
-                    justify-content: center !important;
-                    color: #94A3B8 !important;
-                    font-size: 0.95rem !important;
-                }
-                [data-testid="stSidebar"] div[class*="st-key-sb_hdr_add_proj"] .stButton > button:hover {
-                    color: #F8FAFC !important;
-                    background: rgba(255, 255, 255, 0.08) !important;
                 }
             </style>
             """,
@@ -213,17 +215,12 @@ def render_antigravity_projects_sidebar(
         if st.button(new_proj_lbl, type="primary", use_container_width=True, key="sidebar_btn_new_project"):
             show_create_project_dialog(connect_fn=connect_fn)
 
-        # Projects header with inline '+' action
+        # Projects header
         projects = list_projects()
-        ch_lbl, ch_add = st.columns([0.82, 0.18], vertical_alignment="center")
-        with ch_lbl:
-            st.markdown(
-                f'<div class="vx-sb-hdr">{"Projects" if is_en else "Projects"} · {len(projects)}</div>',
-                unsafe_allow_html=True,
-            )
-        with ch_add:
-            if st.button("+", key="sb_hdr_add_proj", type="secondary", help=new_proj_lbl, use_container_width=True):
-                show_create_project_dialog(connect_fn=connect_fn)
+        st.markdown(
+            f'<div class="vx-sb-hdr" style="margin:12px 0 6px 2px;">Projects · {len(projects)}</div>',
+            unsafe_allow_html=True,
+        )
 
         if not projects:
             st.caption("No database projects yet." if is_en else "Chưa có Project CSDL nào.")
@@ -234,7 +231,7 @@ def render_antigravity_projects_sidebar(
             t_count = int(proj.get("table_count") or 0)
             label = f"{proj['name']}" + (f" · {t_count}" if t_count > 0 else "")
             with st.expander(label, expanded=is_active):
-                c_new, c_dash = st.columns(2, gap="small")
+                c_new, c_dash = st.columns([0.46, 0.54], gap="small")
                 with c_new:
                     if st.button(
                         "+ Thread",
@@ -333,4 +330,4 @@ def render_antigravity_projects_sidebar(
             st.session_state["view_mode"] = "settings"
             st.rerun()
 
-        render_language_switcher_button(key_prefix="sidebar_lang_switch")
+        render_language_switcher_button(key_suffix="sidebar_lang_switch")
