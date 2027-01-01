@@ -237,10 +237,15 @@ def render_antigravity_projects_sidebar(
                     font-size: 0.92rem !important;
                     justify-content: center !important;
                 }
-                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button svg,
-                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button [data-testid="stIconMaterial"],
-                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button span[translate="no"] {
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button > * {
                     display: none !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button::after {
+                    content: "⋯";
+                    display: inline-block;
+                    font-size: 0.95rem;
+                    line-height: 1;
+                    color: inherit;
                 }
                 [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button:hover {
                     background: rgba(255, 255, 255, 0.08) !important;
