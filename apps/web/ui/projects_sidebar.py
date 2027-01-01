@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, List
 import streamlit as st
 
 from apps.web.ui.branding import render_veraxus_logo_svg
+from apps.web.ui.create_project_modal import show_create_project_dialog
 from apps.web.ui.i18n_ui import render_language_switcher_button
 from server.database.project_store import (
     create_project_thread,
@@ -114,48 +115,85 @@ def render_antigravity_projects_sidebar(
                 [data-testid="stSidebarContent"],
                 [data-testid="stSidebarUserContent"] {
                     background-color: #0F1219 !important;
+                    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
                 }
                 .vx-sb-hdr {
-                    font-size: 0.72rem;
+                    font-size: 0.70rem;
                     font-weight: 600;
                     letter-spacing: 0.06em;
                     text-transform: uppercase;
-                    color: #94A3B8;
-                    margin: 12px 0 6px 2px;
+                    color: #8B95A7;
+                    margin: 2px 0 0 2px;
                 }
                 [data-testid="stSidebar"] [data-testid="stExpander"] {
-                    border: 1px solid rgba(255, 255, 255, 0.07) !important;
-                    border-radius: 10px !important;
-                    background: rgba(255, 255, 255, 0.02) !important;
-                    margin-bottom: 6px !important;
+                    border: none !important;
+                    border-radius: 8px !important;
+                    background: transparent !important;
+                    margin-bottom: 2px !important;
+                }
+                [data-testid="stSidebar"] [data-testid="stExpander"] > details {
+                    border: none !important;
+                    background: transparent !important;
                 }
                 [data-testid="stSidebar"] [data-testid="stExpander"] summary {
-                    padding: 6px 10px !important;
+                    padding: 5px 6px !important;
                     font-size: 0.82rem !important;
                     font-weight: 600 !important;
-                    color: #E2E8F0 !important;
+                    color: #CBD5E1 !important;
+                    border-radius: 7px !important;
+                }
+                [data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {
+                    background: rgba(255, 255, 255, 0.05) !important;
+                    color: #F8FAFC !important;
+                }
+                [data-testid="stSidebar"] [data-testid="stExpanderDetails"] {
+                    padding: 2px 0 4px 10px !important;
+                    border: none !important;
                 }
                 [data-testid="stSidebar"] .stButton > button {
-                    min-height: 34px !important;
-                    padding: 5px 10px !important;
-                    border-radius: 8px !important;
+                    min-height: 30px !important;
+                    padding: 4px 8px !important;
+                    border-radius: 7px !important;
                     font-size: 0.80rem !important;
                     font-weight: 500 !important;
                     box-shadow: none !important;
                 }
-                [data-testid="stSidebar"] .stButton > button[kind="primary"] {
+                [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+                    background: transparent !important;
+                    border: 1px solid transparent !important;
+                    color: #CBD5E1 !important;
+                    justify-content: flex-start !important;
+                    text-align: left !important;
+                }
+                [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+                    background: rgba(255, 255, 255, 0.06) !important;
+                    border-color: transparent !important;
+                    color: #F8FAFC !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-vx_active_th_"] .stButton > button {
+                    background: rgba(255, 255, 255, 0.09) !important;
+                    color: #F8FAFC !important;
+                    font-weight: 600 !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] .stButton > button {
                     background: #2563EB !important;
                     color: #FFFFFF !important;
                     border: 1px solid rgba(255, 255, 255, 0.08) !important;
+                    min-height: 34px !important;
+                    border-radius: 8px !important;
+                    justify-content: center !important;
                 }
-                [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
-                    background: #151923 !important;
-                    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-                    color: #E2E8F0 !important;
+                [data-testid="stSidebar"] div[class*="st-key-sb_hdr_add_proj"] .stButton > button {
+                    min-height: 24px !important;
+                    height: 24px !important;
+                    padding: 0 6px !important;
+                    justify-content: center !important;
+                    color: #94A3B8 !important;
+                    font-size: 0.95rem !important;
                 }
-                [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
-                    background: #1C2230 !important;
-                    border-color: rgba(255, 255, 255, 0.18) !important;
+                [data-testid="stSidebar"] div[class*="st-key-sb_hdr_add_proj"] .stButton > button:hover {
+                    color: #F8FAFC !important;
+                    background: rgba(255, 255, 255, 0.08) !important;
                 }
             </style>
             """,
@@ -165,23 +203,27 @@ def render_antigravity_projects_sidebar(
         sb_logo = render_veraxus_logo_svg(size=22, prefix="sb")
         st.markdown(
             f'<div style="padding: 2px 2px 10px 2px; display:flex; align-items:center; gap:9px;">'
-            f'{sb_logo}<span style="font-size:1.12rem; font-weight:700; color:#F8FAFC; letter-spacing:-0.02em;">Veraxus</span>'
+            f'{sb_logo}<span style="font-size:1.10rem; font-weight:700; color:#F8FAFC; letter-spacing:-0.02em;">Veraxus</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
 
-        # Primary CTA: Create new DB Project (Upload)
-        new_proj_lbl = "+ New Project (Upload DB)" if is_en else "+ Project mới (Upload CSDL)"
+        # Primary CTA: Open Antigravity Create Project popup modal
+        new_proj_lbl = "+ New Project" if is_en else "+ Project mới"
         if st.button(new_proj_lbl, type="primary", use_container_width=True, key="sidebar_btn_new_project"):
-            st.session_state["view_mode"] = "settings"
-            st.rerun()
+            show_create_project_dialog(connect_fn=connect_fn)
 
-        # Projects tree
+        # Projects header with inline '+' action
         projects = list_projects()
-        st.markdown(
-            f'<div class="vx-sb-hdr">{"PROJECTS (DBS)" if is_en else "PROJECTS (CSDL)"} · {len(projects)}</div>',
-            unsafe_allow_html=True,
-        )
+        ch_lbl, ch_add = st.columns([0.82, 0.18], vertical_alignment="center")
+        with ch_lbl:
+            st.markdown(
+                f'<div class="vx-sb-hdr">{"Projects" if is_en else "Projects"} · {len(projects)}</div>',
+                unsafe_allow_html=True,
+            )
+        with ch_add:
+            if st.button("+", key="sb_hdr_add_proj", type="secondary", help=new_proj_lbl, use_container_width=True):
+                show_create_project_dialog(connect_fn=connect_fn)
 
         if not projects:
             st.caption("No database projects yet." if is_en else "Chưa có Project CSDL nào.")
@@ -252,14 +294,24 @@ def render_antigravity_projects_sidebar(
                     raw_title = (th.get("title") or "").strip() or ("New thread" if is_en else "Thread mới")
                     short_title = raw_title if len(raw_title) <= 28 else raw_title[:27] + "…"
                     is_curr_th = is_active and tid == active_sid
-                    prefix = "▸ " if is_curr_th else ""
-                    if st.button(
-                        f"{prefix}{short_title}",
-                        key=f"sb_th_{pid}_{tid}",
-                        use_container_width=True,
-                        type="secondary",
-                        help=raw_title,
-                    ):
+                    if is_curr_th:
+                        with st.container(key=f"vx_active_th_{pid}_{tid}"):
+                            clicked = st.button(
+                                short_title,
+                                key=f"sb_th_{pid}_{tid}",
+                                use_container_width=True,
+                                type="secondary",
+                                help=raw_title,
+                            )
+                    else:
+                        clicked = st.button(
+                            short_title,
+                            key=f"sb_th_{pid}_{tid}",
+                            use_container_width=True,
+                            type="secondary",
+                            help=raw_title,
+                        )
+                    if clicked:
                         if not is_active and not _switch_to_project(proj, connect_fn):
                             return
                         st.session_state["active_project_id"] = pid

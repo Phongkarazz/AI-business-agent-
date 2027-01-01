@@ -42,25 +42,47 @@ def render_app_workspace() -> None:
 
         if st.session_state.get("view_mode", "chat") == "chat":
             import html as _html
-            _ap_id = _html.escape(str(st.session_state.get("active_project_id") or st.session_state.get("db_name") or "workspace"))
+            from server.database.project_store import create_project_thread, slugify_project_id
+
+            _is_en_ws = get_current_language() == "en"
+            _raw_pid = str(st.session_state.get("active_project_id") or st.session_state.get("db_name") or "workspace")
+            _ap_id = _html.escape(_raw_pid)
             _hist_tmp = st.session_state.get("history") or []
             _th_lbl_raw = (
                 str(_hist_tmp[0].get("query") or "").strip()[:48]
                 if (_hist_tmp and isinstance(_hist_tmp[0], dict) and _hist_tmp[0].get("query"))
-                else ("New thread" if get_current_language() == "en" else "Thread mới")
+                else ("New thread" if _is_en_ws else "Thread mới")
             )
             _th_lbl = _html.escape(_th_lbl_raw)
-            _ro_lbl = "Read-Only SQL" if get_current_language() == "en" else "SQL Read-Only"
-            st.markdown(
-                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;'
-                f'padding:2px 0 10px 0;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.07);'
-                f'font-size:0.78rem;color:#94A3B8;">'
-                f'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
-                f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
-                f'<span style="padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
-                f'font-size:0.72rem;color:#34D399;white-space:nowrap;">{_ro_lbl}</span></div>',
-                unsafe_allow_html=True,
-            )
+            _ro_lbl = "Read-Only SQL" if _is_en_ws else "SQL Read-Only"
+            c_crumb, c_new_th = st.columns([0.82, 0.18], vertical_alignment="center")
+            with c_crumb:
+                st.markdown(
+                    f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;'
+                    f'padding:2px 0 8px 0;border-bottom:1px solid rgba(255,255,255,0.07);'
+                    f'font-size:0.78rem;color:#94A3B8;">'
+                    f'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                    f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
+                    f'<span style="padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
+                    f'font-size:0.72rem;color:#34D399;white-space:nowrap;">{_ro_lbl}</span></div>',
+                    unsafe_allow_html=True,
+                )
+            with c_new_th:
+                if st.button(
+                    "+ Thread",
+                    key="ws_btn_new_thread",
+                    type="secondary",
+                    use_container_width=True,
+                ):
+                    _pid_slug = slugify_project_id(_raw_pid)
+                    _new_th = create_project_thread(_pid_slug)
+                    st.session_state["active_project_id"] = _pid_slug
+                    st.session_state["session_id"] = _new_th["session_id"]
+                    st.session_state["history"] = []
+                    st.session_state["query_cache"] = {}
+                    st.session_state["focused_turn_idx"] = None
+                    st.session_state["view_mode"] = "chat"
+                    st.rerun()
 
 
         def _format_user_chat_display(query: str) -> str:

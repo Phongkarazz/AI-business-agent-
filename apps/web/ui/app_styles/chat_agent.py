@@ -193,5 +193,26 @@ APP_CSS_CHAT_AGENT = """
         background: #151924 !important;
         color: #F8FAFC !important;
     }
+
+    /* Antigravity-style centered dark modal (@st.dialog) */
+    div[data-testid="stDialog"] div[role="dialog"] {
+        background: #141822 !important;
+        border: 1px solid rgba(255, 255, 255, 0.10) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+    }
+    div[data-testid="stDialog"] div[role="dialog"] h2 {
+        color: #F8FAFC !important;
+        font-size: 1.05rem !important;
+        font-weight: 600 !important;
+        letter-spacing: -0.01em !important;
+    }
+    div[class*="st-key-vx_cp_seg"] {
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 10px !important;
+        padding: 4px !important;
+        margin-bottom: 10px !important;
+    }
 </style>
 """

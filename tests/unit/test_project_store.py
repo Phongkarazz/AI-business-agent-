@@ -95,6 +95,24 @@ class TestProjectStore(unittest.TestCase):
         self.assertEqual(list_project_threads("proj_a", db_path=self.db_path), [])
         self.assertEqual(len(list_project_threads("proj_b", db_path=self.db_path)), 1)
 
+    def test_create_project_modal_and_sidebar_wire_up(self) -> None:
+        from apps.web.ui import create_project_modal
+
+        self.assertTrue(callable(getattr(create_project_modal, "show_create_project_dialog", None)))
+        repo_root = pathlib.Path(__file__).resolve().parents[2]
+        sidebar_src = (repo_root / "apps/web/ui/projects_sidebar.py").read_text(encoding="utf-8")
+        workspace_src = (repo_root / "apps/web/ui/app_workspace_view.py").read_text(encoding="utf-8")
+
+        self.assertIn("show_create_project_dialog", sidebar_src)
+        self.assertIn("vx_active_th_", sidebar_src)
+        # Ensure '+ Project mới' opens the popup dialog instead of redirecting to settings page.
+        btn_idx = sidebar_src.index('key="sidebar_btn_new_project"')
+        btn_slice = sidebar_src[btn_idx : btn_idx + 180]
+        self.assertIn("show_create_project_dialog", btn_slice)
+        self.assertNotIn('view_mode"] = "settings"', btn_slice)
+
+        self.assertIn("ws_btn_new_thread", workspace_src)
+
 
 if __name__ == "__main__":
     unittest.main()
