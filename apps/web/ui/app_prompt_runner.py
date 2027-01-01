@@ -296,7 +296,7 @@ def execute_prompt_turn(
             try:
                 from server.database.session_store import append_turn, create_session
                 _sid = st.session_state.get("session_id")
-                _src = str(st.session_state.get("db_name") or "demo_chocolate")
+                _src = str(st.session_state.get("active_project_id") or st.session_state.get("db_name") or "demo_chocolate")
                 if not _sid:
                     _sid = create_session(source=_src)["session_id"]
                     st.session_state["session_id"] = _sid
@@ -351,7 +351,7 @@ def execute_prompt_turn(
             try:
                 from server.database.session_store import append_turn, create_session
                 _sid = st.session_state.get("session_id")
-                _src = str(st.session_state.get("db_name") or "demo_chocolate")
+                _src = str(st.session_state.get("active_project_id") or st.session_state.get("db_name") or "demo_chocolate")
                 if not _sid:
                     _sid = create_session(source=_src)["session_id"]
                     st.session_state["session_id"] = _sid
