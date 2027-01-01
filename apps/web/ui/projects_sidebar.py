@@ -170,6 +170,18 @@ def render_antigravity_projects_sidebar(
                     padding: 4px 8px !important;
                     border-radius: 7px !important;
                 }
+                [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] > div,
+                [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] p {
+                    width: 100% !important;
+                    text-align: left !important;
+                    justify-content: flex-start !important;
+                    margin: 0 !important;
+                }
+                [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] button > div,
+                [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] button p {
+                    text-align: center !important;
+                    justify-content: center !important;
+                }
                 [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover,
                 [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"]:hover {
                     background: rgba(255, 255, 255, 0.06) !important;
@@ -262,28 +274,37 @@ def render_antigravity_projects_sidebar(
                         st.session_state["view_mode"] = "dashboard"
                         st.rerun()
 
-                # Active project schema explorer (preserves full table preview modal)
+                # Active project schema explorer (collapsed by default to keep Projects -> Threads clean)
                 if is_active and engine is not None:
                     tables = get_table_names(engine)
                     if tables:
-                        selected_table = st.selectbox(
-                            "Table" if is_en else "Bảng dữ liệu",
-                            tables,
-                            key="sidebar_selected_table",
-                            label_visibility="collapsed",
-                        )
-                        col_cnt = len(get_table_columns_info(engine, selected_table))
-                        open_lbl = f"Open {selected_table} ({col_cnt})" if is_en else f"Mở bảng {selected_table} ({col_cnt})"
-                        if st.button(
-                            open_lbl,
-                            key=f"sidebar_btn_preview_{selected_table}",
-                            use_container_width=True,
-                            type="secondary",
-                        ):
-                            preview_dialog_fn(engine, tables, selected_table)
+                        tbl_hdr = f"Tables ({len(tables)})" if is_en else f"Bảng dữ liệu ({len(tables)})"
+                        with st.expander(tbl_hdr, expanded=False):
+                            selected_table = st.selectbox(
+                                "Table" if is_en else "Bảng dữ liệu",
+                                tables,
+                                key="sidebar_selected_table",
+                                label_visibility="collapsed",
+                            )
+                            col_cnt = len(get_table_columns_info(engine, selected_table))
+                            open_lbl = f"Open {selected_table} ({col_cnt})" if is_en else f"Mở bảng {selected_table} ({col_cnt})"
+                            if st.button(
+                                open_lbl,
+                                key=f"sidebar_btn_preview_{selected_table}",
+                                use_container_width=True,
+                                type="secondary",
+                            ):
+                                preview_dialog_fn(engine, tables, selected_table)
 
-                # Project-scoped threads
-                threads = list_project_threads(pid, limit=12)
+                # Project-scoped threads (keep at most 1 empty 'Thread mới' visible to prevent spam)
+                raw_threads = list_project_threads(pid, limit=12)
+                non_empty_threads = [t for t in raw_threads if int(t.get("turn_count") or 0) > 0]
+                empty_threads = [t for t in raw_threads if int(t.get("turn_count") or 0) == 0]
+                kept_empty = next(
+                    (t for t in empty_threads if is_active and t["session_id"] == active_sid),
+                    empty_threads[0] if empty_threads else None,
+                )
+                threads = ([kept_empty] if kept_empty is not None else []) + non_empty_threads
                 if not threads:
                     st.caption("No threads yet" if is_en else "Chưa có thread nào")
                 for th in threads:

@@ -57,12 +57,11 @@ def render_app_workspace() -> None:
             )
             _th_lbl = _html.escape(_th_lbl_raw)
             _ro_lbl = "Read-Only SQL" if _is_en_ws else "SQL Read-Only"
-            c_crumb, c_new_th = st.columns([0.82, 0.18], vertical_alignment="center")
+            c_crumb, c_new_th = st.columns([0.84, 0.16], vertical_alignment="center")
             with c_crumb:
                 st.markdown(
                     f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;'
-                    f'min-width:0;padding:2px 0 8px 0;border-bottom:1px solid rgba(255,255,255,0.07);'
-                    f'font-size:0.78rem;color:#94A3B8;">'
+                    f'min-width:0;padding:2px 0;font-size:0.78rem;color:#94A3B8;">'
                     f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;">'
                     f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
                     f'<span style="flex-shrink:0;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
@@ -85,6 +84,10 @@ def render_app_workspace() -> None:
                     st.session_state["focused_turn_idx"] = None
                     st.session_state["view_mode"] = "chat"
                     st.rerun()
+            st.markdown(
+                '<hr style="margin: 6px 0 12px 0; border: none; border-top: 1px solid rgba(255,255,255,0.07);" />',
+                unsafe_allow_html=True,
+            )
 
 
         def _format_user_chat_display(query: str) -> str:

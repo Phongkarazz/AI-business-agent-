@@ -19,6 +19,7 @@ from apps.web.ui.components import (
     render_loading_stale_guard_css,
 )
 from apps.web.ui.crm_dashboard import render_crm_dashboard
+from apps.web.ui.welcome_view import render_antigravity_welcome
 
 
 def execute_prompt_turn(
@@ -92,141 +93,15 @@ def execute_prompt_turn(
     # 4.3 Màn hình Khám phá Dữ liệu (scoped strictly to vx_welcome_starter)
     if not history and focused_turn_idx is None and not prompt_to_run and view_mode == "chat":
         with st.container(key="vx_welcome_starter"):
-            st.markdown('<div class="vx-welcome-marker" style="display:none;"></div>', unsafe_allow_html=True)
             engine = st.session_state.get("engine")
-            tables = get_table_names(engine)
-            schema_context = st.session_state.get("schema_context", "")
-            provider_name = str(st.session_state.get("provider", "Ollama"))
-            model_disp = str(st.session_state.get("model_name", "qwen2.5-coder:3b"))
-            is_demo = bool(st.session_state.get("is_demo", False))
-
-            tbl_low = [t.lower() for t in tables]
-            is_emp = "employees" in tbl_low and "departments" in tbl_low
-            is_choc = any(t in tbl_low for t in ["sales", "products", "geo", "people"])
-
-            # Model display name cleaning
-            clean_model = model_disp.split("/")[-1].replace(":latest", "")
-            if "deepseek-chat" in model_disp.lower() or "deepseek-v3" in model_disp.lower():
-                clean_model = "DeepSeek V3"
-            elif "deepseek-r1" in model_disp.lower():
-                clean_model = "DeepSeek R1"
-            elif "qwen2.5-coder" in model_disp.lower():
-                clean_model = "Qwen 2.5 Coder"
-            elif "gemini" in model_disp.lower():
-                clean_model = "Gemini 3.7 Flash"
-            elif "claude" in model_disp.lower():
-                clean_model = "Claude 3.5 Sonnet"
-
-
-            curr_lang = get_current_language()
-
-            # Welcome Hero Styling scoped strictly to vx_welcome_starter (never narrows Active Chat)
-            st.markdown("""
-            <style>
-            .hero-container {
-                text-align: center !important;
-                padding: 8px 0 14px 0 !important;
-                width: 100% !important;
-                margin: 0 auto !important;
-            }
-            .hero-title {
-                font-size: clamp(2.1rem, 3.6vw, 3rem) !important;
-                font-weight: 800 !important;
-                color: #F8FAFC !important;
-                letter-spacing: -0.03em !important;
-                text-shadow: none !important;
-            }
-            </style>
-            """, unsafe_allow_html=True)
-
-            # Hero Header - Chữ Veraxus & Logo Kim Cương Chính Giữa Khung Hình
-            hero_logo_svg = render_veraxus_logo_svg(size=42, prefix="hero")
-            st.markdown(
-                f'<div class="hero-container">'
-                f'<div style="display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 4px 0;">'
-                f"{hero_logo_svg}"
-                f'<div class="hero-title" style="margin-bottom: 0;">{t("hero_title")}</div>'
-                f"</div></div>",
-                unsafe_allow_html=True,
+            render_antigravity_welcome(
+                engine=engine,
+                tables=get_table_names(engine),
+                schema_context=st.session_state.get("schema_context", ""),
+                provider_name=str(st.session_state.get("provider", "Ollama")),
+                model_disp=str(st.session_state.get("model_name", "qwen2.5-coder:3b")),
+                curr_lang=get_current_language(),
             )
-
-            # Trục tương tác chính: Thanh Button Đặt Câu Hỏi Chuẩn Claude & Gemini
-            with st.form(key="center_hero_search_form", clear_on_submit=True, border=False):
-                c_in, c_btn = st.columns([5.2, 1.2], gap="small", vertical_alignment="center")
-                with c_in:
-                    hero_query = st.text_input(
-                        "Search",
-                        placeholder=f" {t('hero_input_placeholder')}",
-                        label_visibility="collapsed",
-                        key="hero_search_input"
-                    )
-                with c_btn:
-                    hero_submit = st.form_submit_button(t("hero_btn_analyze"), type="primary", use_container_width=True)
-                if hero_submit and hero_query.strip():
-                    st.session_state["pending_prompt"] = hero_query.strip()
-                    st.rerun()
-
-            # Tích hợp Micro giọng nói trực tiếp bên trong thanh tìm kiếm
-            render_voice_input_button(compact=True)
-
-            # Khám phá câu hỏi theo 3 lăng kính điều hành (Categorized Smart Prompts Tabs)
-            categorized = generate_categorized_starter_prompts(
-                tables,
-                schema_context,
-                client=st.session_state.get("client"),
-                model_name=model_disp,
-                provider=provider_name,
-                lang=curr_lang
-            )
-            if not categorized or not isinstance(categorized, dict):
-                categorized = generate_dynamic_heuristic_prompts(tables, schema_context, lang=curr_lang) or {}
-            if not categorized:
-                fallback_title = "Database Overview" if curr_lang == "en" else "Tổng Quan Cơ Sở Dữ Liệu"
-                fallback_prompt = "Show overview of all tables in the database" if curr_lang == "en" else "Hiển thị tổng quan các bảng trong cơ sở dữ liệu"
-                fallback_desc = "Explore table structures" if curr_lang == "en" else "Khám phá cấu trúc bảng"
-                categorized = {
-                    t("starter_tab_trends"): [
-                        {"icon": "", "title": fallback_title, "prompt": fallback_prompt, "desc": fallback_desc}
-                    ]
-                }
-            cat_keys = list(categorized.keys())
-
-            st.markdown(f"""
-            <div class="prompt-tab-intro">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:6px;"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
-                <span><b>{t("starter_framework_title")}</b></span>
-            </div>
-            """, unsafe_allow_html=True)
-
-            prompt_tabs = st.tabs(cat_keys)
-            for tab_idx, cat_name in enumerate(cat_keys):
-                with prompt_tabs[tab_idx]:
-                    card_list = categorized[cat_name]
-                    cols = st.columns(len(card_list), gap="medium")
-                    for card_idx, card in enumerate(card_list):
-                        with cols[card_idx]:
-                            with st.container(border=True):
-                                st.markdown(f"""
-                                <div style="font-size: 0.92rem; font-weight: 700; color: #FFFFFF !important; margin-bottom: 6px; line-height: 1.38; min-height: 40px;">
-                                    {card['title']}
-                                </div>
-                                <div style="font-size: 0.8rem; color: #CBD5E1 !important; min-height: 64px; line-height: 1.44; margin-bottom: 10px;">
-                                    {card['desc']}
-                                </div>
-                                """, unsafe_allow_html=True)
-
-                                def _make_click_handler(prompt_text=card["prompt"]):
-                                    def _handler():
-                                        st.session_state["pending_prompt"] = prompt_text
-                                    return _handler
-
-                                st.button(
-                                    t("starter_btn_explore"),
-                                    key=f"btn_cat_{tab_idx}_{card_idx}",
-                                    use_container_width=True,
-                                    help=f"Run query: \"{card['prompt']}\"" if curr_lang == "en" else f"Chạy truy vấn: \"{card['prompt']}\"",
-                                    on_click=_make_click_handler(card["prompt"])
-                                )
 
     # Gắn micro vào chat_input sau cùng khi đang ở chế độ Chat nghỉ (không chặn slot main[1])
     if has_active_conversation and view_mode == "chat" and not prompt_to_run:
