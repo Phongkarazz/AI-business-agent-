@@ -79,8 +79,9 @@ def render_antigravity_welcome(
             flex-shrink: 0;
         }
         .vx-ag-hero {
-            text-align: center;
-            margin: 0 auto 20px auto;
+            text-align: center !important;
+            margin: 0 auto 20px auto !important;
+            width: 100% !important;
         }
         .vx-ag-hero .hero-title {
             font-size: clamp(1.45rem, 2.5vw, 1.95rem) !important;
@@ -89,14 +90,18 @@ def render_antigravity_welcome(
             letter-spacing: -0.025em !important;
             line-height: 1.25 !important;
             margin: 12px 0 8px 0 !important;
+            text-align: center !important;
             text-shadow: none !important;
         }
+        .vx-ag-hero p.vx-ag-sub,
         .vx-ag-sub {
-            color: #94A3B8;
-            font-size: 0.86rem;
-            line-height: 1.5;
-            max-width: 54ch;
-            margin: 0 auto;
+            color: #94A3B8 !important;
+            font-size: 0.86rem !important;
+            line-height: 1.5 !important;
+            max-width: 560px !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+            text-align: center !important;
         }
         .st-key-vx_welcome_starter form[data-testid="stForm"] {
             background: #11151E !important;
@@ -127,6 +132,12 @@ def render_antigravity_welcome(
             align-items: center;
             flex-wrap: wrap;
             gap: 6px;
+            padding: 2px 0 6px 0;
+        }
+        @media (max-width: 768px) {
+            .vx-ag-chip-row {
+                margin-bottom: 8px !important;
+            }
         }
         .vx-ag-chip {
             display: inline-flex;
@@ -141,42 +152,64 @@ def render_antigravity_welcome(
             font-weight: 500;
             white-space: nowrap;
         }
-        .st-key-vx_welcome_starter [data-baseweb="tab-list"] {
-            justify-content: center !important;
-            margin-bottom: 12px !important;
+        @media (min-width: 769px) {
+            .st-key-vx_welcome_starter .stTabs [data-baseweb="tab-list"] {
+                justify-content: center !important;
+                margin-bottom: 12px !important;
+            }
         }
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] .stButton > button,
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] button[data-testid="stBaseButton-secondary"],
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] .stButton > button,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] button[data-testid="stBaseButton-secondary"] {
             background: #11151E !important;
             border: 1px solid rgba(255, 255, 255, 0.08) !important;
             border-radius: 12px !important;
             padding: 12px 14px !important;
-            min-height: 82px !important;
-            height: 100% !important;
+            min-height: 86px !important;
+            height: auto !important;
             text-align: left !important;
             justify-content: flex-start !important;
             align-items: flex-start !important;
             white-space: normal !important;
-            line-height: 1.42 !important;
+            overflow: visible !important;
+            line-height: 1.44 !important;
             box-shadow: none !important;
         }
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] button[data-testid="stBaseButton-secondary"] > div,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] button[data-testid="stBaseButton-secondary"] > div {
             width: 100% !important;
             text-align: left !important;
             justify-content: flex-start !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
         }
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] button[data-testid="stBaseButton-secondary"] p,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] button[data-testid="stBaseButton-secondary"] p {
             margin: 0 0 4px 0 !important;
             font-size: 0.78rem !important;
             color: #94A3B8 !important;
             text-align: left !important;
-            line-height: 1.42 !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+            line-height: 1.44 !important;
         }
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] button[data-testid="stBaseButton-secondary"] p strong,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] button[data-testid="stBaseButton-secondary"] p strong {
             color: #F1F5F9 !important;
-            font-size: 0.82rem !important;
+            font-size: 0.83rem !important;
             font-weight: 600 !important;
+            display: block !important;
+            margin-bottom: 4px !important;
         }
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] .stButton > button:hover,
+        .st-key-vx_welcome_starter [data-baseweb="tab-panel"] button[data-testid="stBaseButton-secondary"]:hover,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] .stButton > button:hover,
         .st-key-vx_welcome_starter div[data-testid="stTabsContent"] button[data-testid="stBaseButton-secondary"]:hover {
             border-color: rgba(59, 130, 246, 0.55) !important;

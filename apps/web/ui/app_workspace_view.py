@@ -61,7 +61,7 @@ def render_app_workspace() -> None:
             with c_crumb:
                 st.markdown(
                     f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;'
-                    f'min-width:0;padding:2px 0;font-size:0.78rem;color:#94A3B8;">'
+                    f'min-width:0;padding:2px 0 6px 0;font-size:0.78rem;color:#94A3B8;">'
                     f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;">'
                     f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
                     f'<span style="flex-shrink:0;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
