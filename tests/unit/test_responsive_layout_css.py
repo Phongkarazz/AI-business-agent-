@@ -134,6 +134,20 @@ class TestResponsiveLayoutAndHygiene(unittest.TestCase):
         self.assertIn("flex: 0 0 280px !important", APP_MAIN_CSS)
         self.assertIn("box-sizing: border-box !important", APP_MAIN_CSS)
 
+    def test_mobile_bottom_nav_and_anti_overflow_css(self) -> None:
+        from apps.web.ui import mobile_nav
+
+        self.assertTrue(callable(getattr(mobile_nav, "render_mobile_bottom_nav", None)))
+        for token in (
+            ".st-key-vx_mobile_nav",
+            "bottom: 0 !important",
+            "overflow-wrap: break-word !important",
+            "max-height: 88dvh !important",
+        ):
+            self.assertIn(token, APP_MAIN_CSS)
+        ws_src = (REPO_ROOT / "apps/web/ui/app_workspace_view.py").read_text(encoding="utf-8")
+        self.assertIn("render_mobile_bottom_nav", ws_src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,8 @@ from server.analytics.heuristics import (
     is_non_data_conversational,
 )
 from apps.web.ui.onboarding import render_onboarding
-from apps.web.ui.sidebar import render_main_sidebar
+from apps.web.ui.mobile_nav import render_mobile_bottom_nav
+from apps.web.ui.sidebar import perform_connection, render_main_sidebar
 from apps.web.ui.components import render_result, render_voice_input_button
 from apps.web.ui.crm_dashboard import render_crm_dashboard
 from apps.web.ui.app_prompt_runner import execute_prompt_turn
@@ -37,8 +38,9 @@ def render_app_workspace() -> None:
                 pass
             st.rerun()
 
-        # 4.1 Hiển thị Sidebar tra cứu Projects (CSDL) & Threads
+        # 4.1 Hiển thị Sidebar tra cứu Projects (CSDL) & Threads + Mobile Bottom Nav
         render_main_sidebar()
+        render_mobile_bottom_nav(connect_fn=perform_connection)
 
         if st.session_state.get("view_mode", "chat") == "chat":
             import html as _html
@@ -58,12 +60,12 @@ def render_app_workspace() -> None:
             c_crumb, c_new_th = st.columns([0.82, 0.18], vertical_alignment="center")
             with c_crumb:
                 st.markdown(
-                    f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;'
-                    f'padding:2px 0 8px 0;border-bottom:1px solid rgba(255,255,255,0.07);'
+                    f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;'
+                    f'min-width:0;padding:2px 0 8px 0;border-bottom:1px solid rgba(255,255,255,0.07);'
                     f'font-size:0.78rem;color:#94A3B8;">'
-                    f'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                    f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;">'
                     f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
-                    f'<span style="padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
+                    f'<span style="flex-shrink:0;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
                     f'font-size:0.72rem;color:#34D399;white-space:nowrap;">{_ro_lbl}</span></div>',
                     unsafe_allow_html=True,
                 )

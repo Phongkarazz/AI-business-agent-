@@ -94,6 +94,9 @@ APP_CSS_RESPONSIVE = """
         .st-key-vx_welcome_starter form[data-testid="stForm"] .stButton > button {
             white-space: nowrap !important;
         }
+        .st-key-vx_mobile_nav {
+            display: none !important;
+        }
     }
 
     /* Tablet Breakpoint (641px - 1024px): 2-column KPI grid & compact sidebar */
@@ -181,11 +184,11 @@ APP_CSS_RESPONSIVE = """
         }
 
         /* Stack main-area multi-column layouts vertically on phones (KPI rows keep 2x2 on 641-1024px tablet and 1-col on <=640px) */
-        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) {
+        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) {
             flex-wrap: wrap !important;
             gap: 0.55rem !important;
         }
-        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) > div[data-testid="stColumn"] {
+        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) > div[data-testid="stColumn"] {
             flex: 1 1 100% !important;
             min-width: 100% !important;
         }
@@ -212,7 +215,85 @@ APP_CSS_RESPONSIVE = """
             height: auto !important;
             white-space: normal !important;
             line-height: 1.32 !important;
-            word-break: break-word !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+        }
+
+        /* Clean text-wrapping hygiene: prevent 1-word-per-line squeezes & badge wraps */
+        [data-testid="stMain"] h1,
+        [data-testid="stMain"] h2,
+        [data-testid="stMain"] h3,
+        [data-testid="stMain"] p,
+        [data-testid="stMarkdownContainer"] {
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+            hyphens: none !important;
+            min-width: 0 !important;
+        }
+        .vx-row-badge {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+
+        /* Mobile dialogs stay bounded within viewport height & stack inner columns */
+        div[data-testid="stDialog"] div[role="dialog"] {
+            width: min(94vw, 460px) !important;
+            max-width: 94vw !important;
+            max-height: 88dvh !important;
+            overflow-y: auto !important;
+        }
+        div[data-testid="stDialog"] div[data-testid="stHorizontalBlock"]:not(.st-key-vx_cp_seg *) {
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+        }
+        div[data-testid="stDialog"] div[data-testid="stHorizontalBlock"]:not(.st-key-vx_cp_seg *) > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 100% !important;
+        }
+
+        /* Mobile Fixed Bottom Navigation Bar (5 compact thumb-friendly tabs) */
+        .st-key-vx_mobile_nav {
+            position: fixed !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            z-index: 1000010 !important;
+            background: rgba(15, 18, 25, 0.96) !important;
+            backdrop-filter: blur(14px) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+            padding: 6px 8px max(8px, env(safe-area-inset-bottom)) 8px !important;
+            margin: 0 !important;
+        }
+        .st-key-vx_mobile_nav div[data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 4px !important;
+            margin: 0 !important;
+        }
+        .st-key-vx_mobile_nav div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            width: auto !important;
+        }
+        .st-key-vx_mobile_nav .stButton > button {
+            min-height: 44px !important;
+            min-width: 0 !important;
+            padding: 6px 4px !important;
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            border-radius: 10px !important;
+            justify-content: center !important;
+        }
+
+        /* Reserve space above fixed bottom nav for chat input & scrollable content */
+        .block-container,
+        [data-testid="stMainBlockContainer"] {
+            padding-bottom: calc(8.5rem + env(safe-area-inset-bottom)) !important;
         }
 
         /* Swipeable mobile pill tabs */
@@ -222,16 +303,17 @@ APP_CSS_RESPONSIVE = """
             font-size: 0.82rem !important;
         }
 
-        /* Mobile full-width chat input + safe area inset */
+        /* Mobile full-width chat input + safe area inset lifted above bottom nav */
         [data-testid="stChatInput"] {
             max-width: 100% !important;
             border-radius: 12px !important;
         }
         [data-testid="stBottom"],
         [data-testid="stBottomBlockContainer"] {
+            bottom: calc(60px + env(safe-area-inset-bottom)) !important;
             padding-left: 0.65rem !important;
             padding-right: 0.65rem !important;
-            padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+            padding-bottom: 8px !important;
         }
 
         /* Responsive Plotly scroll guard */
