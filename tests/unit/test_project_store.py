@@ -115,6 +115,14 @@ class TestProjectStore(unittest.TestCase):
         self.assertIn('key_suffix="sidebar_lang_switch"', sidebar_src)
         self.assertNotIn("key_prefix=", sidebar_src)
 
+    def test_app_has_self_healing_crm_queries_import_guard(self) -> None:
+        repo_root = pathlib.Path(__file__).resolve().parents[2]
+        app_src = (repo_root / "apps/web/app.py").read_text(encoding="utf-8")
+        self.assertIn("def _ensure_pkg_symbol(", app_src)
+        guard_pos = app_src.index('_ensure_pkg_symbol("server.database.crm_queries", "detect_dashboard_domain")')
+        dash_pos = app_src.index("import apps.web.ui.crm_dashboard")
+        self.assertLess(guard_pos, dash_pos)
+
 
 if __name__ == "__main__":
     unittest.main()

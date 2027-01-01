@@ -38,8 +38,22 @@ register_secrets_provider(lambda: getattr(st, 'secrets', None))
 register_session_llm_resolver(lambda: (st.session_state.get('client'), st.session_state.get('provider', ''), st.session_state.get('model_name', '')))
 
 import importlib
+
+
+def _ensure_pkg_symbol(pkg_name: str, expected_symbol: str) -> None:
+    """Self-heal modularized packages poisoned by Streamlit Cloud hot-reload races."""
+    mod = sys.modules.get(pkg_name)
+    if mod is None or not hasattr(mod, expected_symbol):
+        prefix = pkg_name + "."
+        for k in list(sys.modules):
+            if k == pkg_name or k.startswith(prefix):
+                sys.modules.pop(k, None)
+        importlib.import_module(pkg_name)
+
+
 import server.shared.i18n
 import server.database.crm_queries
+_ensure_pkg_symbol("server.database.crm_queries", "detect_dashboard_domain")
 import server.database.business_upload
 import server.analytics.heuristics
 import server.analytics.anomaly
@@ -47,6 +61,7 @@ import apps.web.ui.branding
 import apps.web.ui.components
 import apps.web.ui.sidebar
 import apps.web.ui.crm_dashboard
+_ensure_pkg_symbol("apps.web.ui.crm_dashboard", "render_crm_dashboard")
 import server.llm.prompts
 import server.llm.few_shot_selector
 import server.llm.router_planner
