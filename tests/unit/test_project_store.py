@@ -118,10 +118,9 @@ class TestProjectStore(unittest.TestCase):
     def test_app_has_self_healing_crm_queries_import_guard(self) -> None:
         repo_root = pathlib.Path(__file__).resolve().parents[2]
         app_src = (repo_root / "apps/web/app.py").read_text(encoding="utf-8")
-        self.assertIn("def _ensure_pkg_symbol(", app_src)
-        guard_pos = app_src.index('_ensure_pkg_symbol("server.database.crm_queries", "detect_dashboard_domain")')
-        dash_pos = app_src.index("import apps.web.ui.crm_dashboard")
-        self.assertLess(guard_pos, dash_pos)
+        self.assertIn("def _purge_pkg_tree(", app_src)
+        self.assertIn("except ImportError:", app_src)
+        self.assertIn('_purge_pkg_tree("server.database.crm_queries", "apps.web.ui.crm_dashboard", "apps.web.visualization")', app_src)
 
 
 if __name__ == "__main__":

@@ -40,28 +40,30 @@ register_session_llm_resolver(lambda: (st.session_state.get('client'), st.sessio
 import importlib
 
 
-def _ensure_pkg_symbol(pkg_name: str, expected_symbol: str) -> None:
-    """Self-heal modularized packages poisoned by Streamlit Cloud hot-reload races."""
-    mod = sys.modules.get(pkg_name)
-    if mod is None or not hasattr(mod, expected_symbol):
+def _purge_pkg_tree(*pkg_names: str) -> None:
+    """Purge modularized package subtrees from sys.modules to recover from partial Streamlit reloads."""
+    for pkg_name in pkg_names:
         prefix = pkg_name + "."
-        for k in list(sys.modules):
-            if k == pkg_name or k.startswith(prefix):
-                sys.modules.pop(k, None)
-        importlib.import_module(pkg_name)
+        for key in list(sys.modules):
+            if key == pkg_name or key.startswith(prefix):
+                sys.modules.pop(key, None)
+    importlib.invalidate_caches()
 
 
 import server.shared.i18n
 import server.database.crm_queries
-_ensure_pkg_symbol("server.database.crm_queries", "detect_dashboard_domain")
 import server.database.business_upload
 import server.analytics.heuristics
 import server.analytics.anomaly
 import apps.web.ui.branding
 import apps.web.ui.components
 import apps.web.ui.sidebar
-import apps.web.ui.crm_dashboard
-_ensure_pkg_symbol("apps.web.ui.crm_dashboard", "render_crm_dashboard")
+try:
+    import apps.web.ui.crm_dashboard
+except ImportError:
+    _purge_pkg_tree("server.database.crm_queries", "apps.web.ui.crm_dashboard", "apps.web.visualization")
+    import server.database.crm_queries  # noqa: F811
+    import apps.web.ui.crm_dashboard  # noqa: F811
 import server.llm.prompts
 import server.llm.few_shot_selector
 import server.llm.router_planner
