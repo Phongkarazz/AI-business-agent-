@@ -55,7 +55,7 @@ def _provider_url_field(provider: str) -> str:
     return ""
 
 
-@st.dialog("Cấu hình AI & CSDL", width="large")
+@st.dialog("Cấu hình AI & CSDL")
 def _settings_dialog(connect_fn: Callable[..., tuple[bool, str]]) -> None:
     """In-place settings modal so users never leave the current Project/Thread."""
     is_en = get_current_language() == "en"

@@ -234,10 +234,12 @@ def render_antigravity_projects_sidebar(
                     min-width: 0 !important;
                     padding: 0 !important;
                     color: #64748B !important;
-                    font-size: 0.88rem !important;
+                    font-size: 0.92rem !important;
                     justify-content: center !important;
                 }
-                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button svg {
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button svg,
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button [data-testid="stIconMaterial"],
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button span[translate="no"] {
                     display: none !important;
                 }
                 [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button:hover {
@@ -255,6 +257,51 @@ def render_antigravity_projects_sidebar(
                     border: 1px solid rgba(255, 255, 255, 0.10) !important;
                     border-radius: 12px !important;
                     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+                }
+                div[data-testid="stPopoverBody"] {
+                    padding: 6px !important;
+                    min-width: 210px !important;
+                    max-width: 245px !important;
+                }
+                div[data-testid="stPopoverBody"] [data-testid="stVerticalBlock"] {
+                    gap: 2px !important;
+                }
+                div[data-testid="stPopoverBody"] .stButton > button {
+                    background: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    min-height: 32px !important;
+                    height: 32px !important;
+                    padding: 4px 10px !important;
+                    border-radius: 7px !important;
+                    color: #CBD5E1 !important;
+                    font-size: 0.82rem !important;
+                    font-weight: 500 !important;
+                    justify-content: flex-start !important;
+                    text-align: left !important;
+                }
+                div[data-testid="stPopoverBody"] .stButton > button > div,
+                div[data-testid="stPopoverBody"] .stButton > button p {
+                    width: 100% !important;
+                    text-align: left !important;
+                    justify-content: flex-start !important;
+                    margin: 0 !important;
+                }
+                div[data-testid="stPopoverBody"] .stButton > button:hover {
+                    background: rgba(255, 255, 255, 0.07) !important;
+                    color: #F8FAFC !important;
+                }
+                div[data-testid="stPopoverBody"] div[class*="st-key-th_delm_"] .stButton > button {
+                    color: #FCA5A5 !important;
+                }
+                div[data-testid="stPopoverBody"] div[class*="st-key-th_delm_"] .stButton > button:hover {
+                    background: rgba(248, 113, 113, 0.14) !important;
+                    color: #F87171 !important;
+                }
+                hr.vx-menu-sep {
+                    margin: 4px 6px !important;
+                    border: none !important;
+                    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
                 }
                 [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] .stButton > button,
                 [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] button[data-testid="stBaseButton-primary"] {

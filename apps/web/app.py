@@ -31,7 +31,7 @@ def _read_git_head_sha() -> str:
         return "unknown"
 
 
-CACHE_BUILD_ID = "20270101_antigravity_single_screen_v241"
+CACHE_BUILD_ID = "20270101_antigravity_single_screen_v242"
 _DEPLOY_SIG = f"{CACHE_BUILD_ID}:{_read_git_head_sha()}"
 _PREV_DEPLOY_SIG = getattr(sys, "_veraxus_deploy_sig", None)
 if _PREV_DEPLOY_SIG != _DEPLOY_SIG and (_PREV_DEPLOY_SIG is not None or "unittest" not in sys.modules):
@@ -129,7 +129,6 @@ def _compute_backend_mtime_sig() -> str:
     return f"{file_count}:{latest_ns}"
 
 
-CACHE_BUILD_ID = "20261119_datamate_veraxus_v237"
 _DEV_HOT_RELOAD = os.environ.get("VERAXUS_DEV_RELOAD", "").strip().lower() in ("1", "true", "yes")
 _EFFECTIVE_BUILD_ID = (
     f"{CACHE_BUILD_ID}:{_compute_backend_mtime_sig()}" if _DEV_HOT_RELOAD else CACHE_BUILD_ID

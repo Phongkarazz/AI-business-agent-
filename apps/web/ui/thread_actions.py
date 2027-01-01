@@ -61,6 +61,33 @@ def _reset_after_thread_removal(
     st.session_state["focused_turn_idx"] = None
 
 
+@st.dialog("Đổi tên hội thoại")
+def _rename_thread_dialog(tid: str, current_title: str, is_en: bool) -> None:
+    new_name = st.text_input(
+        "Thread name" if is_en else "Tên hội thoại",
+        value=current_title,
+        key=f"dlg_ren_in_{tid}",
+    )
+    c_cancel, c_save = st.columns(2, gap="small")
+    with c_cancel:
+        if st.button("Cancel" if is_en else "Hủy", key=f"dlg_ren_cancel_{tid}", use_container_width=True):
+            st.rerun()
+    with c_save:
+        if st.button(
+            "Save" if is_en else "Lưu",
+            key=f"dlg_ren_save_{tid}",
+            type="primary",
+            use_container_width=True,
+        ):
+            if rename_project_thread(tid, new_name):
+                st.rerun()
+
+
+@st.dialog("Sao chép hội thoại")
+def _copy_thread_dialog(tid: str, current_title: str) -> None:
+    st.code(_build_thread_transcript(tid) or current_title, language="markdown")
+
+
 def render_sidebar_thread_row(
     *,
     proj: Dict[str, Any],
@@ -120,26 +147,25 @@ def render_sidebar_thread_row(
 
         with c_menu:
             with st.popover("⋯", use_container_width=True):
-                new_name = st.text_input(
-                    "Rename" if is_en else "Đổi tên",
-                    value=raw_title,
-                    key=f"th_ren_in_{pid}_{tid}",
-                    label_visibility="collapsed",
-                )
                 if st.button(
                     "Rename" if is_en else "Đổi tên",
                     key=f"th_ren_btn_{pid}_{tid}",
+                    type="secondary",
                     use_container_width=True,
                 ):
-                    if rename_project_thread(tid, new_name):
-                        st.rerun()
+                    _rename_thread_dialog(tid, raw_title, is_en)
 
                 pin_lbl = (
                     ("Unpin Conversation" if is_pinned else "Pin This Conversation")
                     if is_en
                     else ("Bỏ ghim hội thoại" if is_pinned else "Ghim hội thoại này")
                 )
-                if st.button(pin_lbl, key=f"th_pin_{pid}_{tid}", use_container_width=True):
+                if st.button(
+                    pin_lbl,
+                    key=f"th_pin_{pid}_{tid}",
+                    type="secondary",
+                    use_container_width=True,
+                ):
                     toggle_pin_thread(tid)
                     st.rerun()
 
@@ -149,11 +175,31 @@ def render_sidebar_thread_row(
                     if is_en
                     else ("Bỏ ghim Project" if proj_pinned else "Ghim toàn bộ Project")
                 )
-                if st.button(pin_proj_lbl, key=f"th_pinp_{pid}_{tid}", use_container_width=True):
+                if st.button(
+                    pin_proj_lbl,
+                    key=f"th_pinp_{pid}_{tid}",
+                    type="secondary",
+                    use_container_width=True,
+                ):
                     toggle_pin_project(pid)
                     st.rerun()
 
-                if st.button("Fork", key=f"th_fork_{pid}_{tid}", use_container_width=True):
+                st.markdown('<hr class="vx-menu-sep" />', unsafe_allow_html=True)
+
+                if st.button(
+                    "Copy" if is_en else "Sao chép",
+                    key=f"th_copy_{pid}_{tid}",
+                    type="secondary",
+                    use_container_width=True,
+                ):
+                    _copy_thread_dialog(tid, raw_title)
+
+                if st.button(
+                    "Fork" if is_en else "Tách nhánh (Fork)",
+                    key=f"th_fork_{pid}_{tid}",
+                    type="secondary",
+                    use_container_width=True,
+                ):
                     forked = fork_project_thread(tid)
                     if forked:
                         if not is_active_proj and not switch_fn(proj, connect_fn):
@@ -167,20 +213,12 @@ def render_sidebar_thread_row(
                         st.session_state["view_mode"] = "chat"
                         st.rerun()
 
-                if st.button(
-                    "Copy" if is_en else "Sao chép",
-                    key=f"th_copy_{pid}_{tid}",
-                    use_container_width=True,
-                ):
-                    st.session_state[f"_show_copy_{tid}"] = not st.session_state.get(
-                        f"_show_copy_{tid}", False
-                    )
-                if st.session_state.get(f"_show_copy_{tid}"):
-                    st.code(_build_thread_transcript(tid) or raw_title, language="markdown")
+                st.markdown('<hr class="vx-menu-sep" />', unsafe_allow_html=True)
 
                 if st.button(
                     "Archive" if is_en else "Lưu trữ",
                     key=f"th_arch_{pid}_{tid}",
+                    type="secondary",
                     use_container_width=True,
                 ):
                     archive_project_thread(tid)
@@ -192,7 +230,7 @@ def render_sidebar_thread_row(
                 if st.button(
                     "Delete" if is_en else "Xóa",
                     key=f"th_delm_{pid}_{tid}",
-                    type="primary",
+                    type="secondary",
                     use_container_width=True,
                 ):
                     delete_project_thread(tid)
