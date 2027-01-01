@@ -22,11 +22,15 @@ from apps.web.ui.app_prompt_runner import execute_prompt_turn
 
 
 def render_app_workspace() -> None:
-    if not st.session_state.get("connected") or st.session_state.get("view_mode") == "settings":
+    if st.session_state.get("connected") and st.session_state.get("view_mode") == "settings":
+        st.session_state["view_mode"] = "chat"
+        st.session_state["_open_settings_next"] = True
+
+    if not st.session_state.get("connected"):
         with st.container(key="vx_view_settings"):
             render_onboarding()
 
-    # Nếu đã kết nối: Hiển thị Sidebar & Màn hình Chat Phân tích chính
+    # Đã kết nối: Mọi giao diện & popup giữ trên 1 màn hình làm việc duy nhất như Antigravity
     else:
         # 4.0 Xử lý câu hỏi bằng giọng nói từ Voice Input (nếu chuyển hướng qua URL)
         voice_q = st.query_params.get("voice_q")
@@ -45,17 +49,22 @@ def render_app_workspace() -> None:
             from apps.web.ui.create_project_modal import show_create_project_dialog
 
             show_create_project_dialog(connect_fn=perform_connection)
+        elif st.session_state.pop("_open_settings_next", False):
+            from apps.web.ui.settings_modal import show_settings_dialog
+
+            show_settings_dialog(connect_fn=perform_connection)
 
         if st.session_state.get("view_mode", "chat") == "chat":
             import html as _html
             from server.database.project_store import create_project_thread, slugify_project_id
+            from server.shared.column_labels import clean_vn_display_text
 
             _is_en_ws = get_current_language() == "en"
             _raw_pid = str(st.session_state.get("active_project_id") or st.session_state.get("db_name") or "workspace")
             _ap_id = _html.escape(_raw_pid)
             _hist_tmp = st.session_state.get("history") or []
             _th_lbl_raw = (
-                str(_hist_tmp[0].get("query") or "").strip()[:48]
+                clean_vn_display_text(str(_hist_tmp[0].get("query") or "").strip())[:48]
                 if (_hist_tmp and isinstance(_hist_tmp[0], dict) and _hist_tmp[0].get("query"))
                 else ("New thread" if _is_en_ws else "Thread mới")
             )

@@ -11,8 +11,10 @@ from typing import Any, Dict, List, Optional
 
 from server.database.session_store import (
     DEFAULT_SESSION_DB_PATH,
+    append_turn,
     create_session,
     delete_session,
+    get_session,
     list_sessions,
 )
 
@@ -68,6 +70,9 @@ def _connect(db_path: Optional[str] = None) -> sqlite3.Connection:
         )
         """
     )
+    p_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(agent_projects)").fetchall()}
+    if "pinned" not in p_cols:
+        conn.execute("ALTER TABLE agent_projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
     return conn
 
 
@@ -80,6 +85,7 @@ def _row_to_project(row: sqlite3.Row) -> Dict[str, Any]:
         "db_name": row["db_name"],
         "dialect": row["dialect"],
         "table_count": int(row["table_count"] or 0),
+        "pinned": bool(row["pinned"]) if "pinned" in row.keys() else False,
         "meta": json.loads(row["meta_json"] or "{}"),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -202,7 +208,9 @@ def list_projects(
     if discover_uploads:
         _discover_uploaded_workspaces(uploads_root or DEFAULT_UPLOADS_ROOT, db_path=db_path)
     with _connect(db_path) as conn:
-        rows = conn.execute("SELECT * FROM agent_projects ORDER BY updated_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM agent_projects ORDER BY COALESCE(pinned, 0) DESC, updated_at DESC"
+        ).fetchall()
     return [_row_to_project(r) for r in rows]
 
 
@@ -236,6 +244,88 @@ def create_project_thread(
     return create_session(source=pid, title=title, db_path=db_path)
 
 
+def rename_project_thread(session_id: str, new_title: str, db_path: Optional[str] = None) -> bool:
+    """Rename a conversation thread."""
+    sid = (session_id or "").strip()
+    clean = (new_title or "").strip()[:120]
+    if not sid or not clean:
+        return False
+    # Ensure session schema exists first
+    get_session(sid, db_path=db_path)
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            "UPDATE agent_sessions SET title = ?, updated_at = ? WHERE session_id = ?",
+            (clean, _utc_now(), sid),
+        )
+        return cur.rowcount > 0
+
+
+def toggle_pin_thread(session_id: str, db_path: Optional[str] = None) -> bool:
+    """Toggle pinned flag on a conversation thread and return the new pinned state."""
+    sid = (session_id or "").strip()
+    sess = get_session(sid, db_path=db_path)
+    if not sess:
+        return False
+    new_val = 0 if sess.get("pinned") else 1
+    with _connect(db_path) as conn:
+        conn.execute("UPDATE agent_sessions SET pinned = ? WHERE session_id = ?", (new_val, sid))
+    return bool(new_val)
+
+
+def toggle_pin_project(project_id: str, db_path: Optional[str] = None) -> bool:
+    """Toggle pinned flag on an entire project and return the new pinned state."""
+    pid = slugify_project_id(project_id)
+    proj = get_project(pid, db_path=db_path)
+    if not proj:
+        return False
+    new_val = 0 if proj.get("pinned") else 1
+    with _connect(db_path) as conn:
+        conn.execute("UPDATE agent_projects SET pinned = ? WHERE project_id = ?", (new_val, pid))
+    return bool(new_val)
+
+
+def archive_project_thread(session_id: str, db_path: Optional[str] = None) -> bool:
+    """Archive a conversation thread so it is hidden from the active sidebar list."""
+    sid = (session_id or "").strip()
+    if not sid or not get_session(sid, db_path=db_path):
+        return False
+    with _connect(db_path) as conn:
+        cur = conn.execute("UPDATE agent_sessions SET archived = 1 WHERE session_id = ?", (sid,))
+        return cur.rowcount > 0
+
+
+def delete_project_thread(session_id: str, db_path: Optional[str] = None) -> bool:
+    """Permanently delete a single conversation thread and all its turns."""
+    return delete_session(session_id, db_path=db_path)
+
+
+def fork_project_thread(session_id: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Duplicate a conversation thread (all turns & full SQL/insights) into a new thread under the same project."""
+    orig = get_session(session_id, db_path=db_path)
+    if not orig:
+        return None
+    base_title = (orig.get("title") or "Thread").strip()
+    fork_title = f"{base_title[:105]} (Fork)"
+    forked = create_session(source=orig["source"], title=fork_title, db_path=db_path)
+    new_sid = forked["session_id"]
+    for tr in orig.get("turns") or []:
+        append_turn(
+            new_sid,
+            {
+                "query": tr.get("query") or "",
+                "sql": tr.get("sql") or "",
+                "columns": tr.get("columns") or [],
+                "row_count": tr.get("row_count") or 0,
+                "explanation": tr.get("explanation") or tr.get("summary") or "",
+                "insights": tr.get("insights") or "",
+                "followups": tr.get("followups") or [],
+            },
+            source=orig["source"],
+            db_path=db_path,
+        )
+    return get_session(new_sid, db_path=db_path)
+
+
 __all__ = [
     "DEFAULT_UPLOADS_ROOT",
     "slugify_project_id",
@@ -245,4 +335,10 @@ __all__ = [
     "delete_project",
     "list_project_threads",
     "create_project_thread",
+    "rename_project_thread",
+    "toggle_pin_thread",
+    "toggle_pin_project",
+    "archive_project_thread",
+    "delete_project_thread",
+    "fork_project_thread",
 ]

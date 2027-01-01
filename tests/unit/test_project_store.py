@@ -170,9 +170,80 @@ class TestProjectStore(unittest.TestCase):
             ("ng_pn", "Ngày phiếu nhập"),
             ("ten_mh", "Tên mặt hàng"),
             ("c_lai", "Còn lại"),
+            ("T Tiền", "Tổng tiền"),
+            ("t tiền", "Tổng tiền"),
+            ("g Nhập", "Giá nhập"),
+            ("Ng Ap Dung", "Ngày áp dụng"),
         ):
             self.assertEqual(format_col_title(raw_col), expected)
             self.assertEqual(humanize_name_vi(raw_col), expected)
+
+        from server.shared.column_labels import clean_vn_display_text
+
+        self.assertEqual(
+            clean_vn_display_text("Tỷ lệ đóng góp t tiền của từng ng ap dung"),
+            "Tỷ lệ đóng góp tổng tiền của từng ngày áp dụng",
+        )
+        self.assertEqual(
+            clean_vn_display_text("Top 5 ng pn theo tổng g Nhập"),
+            "Top 5 ngày phiếu nhập theo tổng giá nhập",
+        )
+
+    def test_antigravity_thread_actions_and_single_screen_guards(self) -> None:
+        from apps.web.ui import thread_actions
+        from server.database.project_store import (
+            archive_project_thread,
+            delete_project_thread,
+            fork_project_thread,
+            rename_project_thread,
+            toggle_pin_project,
+            toggle_pin_thread,
+        )
+
+        self.assertTrue(callable(getattr(thread_actions, "render_sidebar_thread_row", None)))
+        upsert_project("p1", "P1", db_path=self.db_path)
+        upsert_project("p2", "P2", db_path=self.db_path)
+        t1 = create_project_thread("p1", title="Original", db_path=self.db_path)
+        t2 = create_project_thread("p1", title="Second", db_path=self.db_path)
+        append_turn(t1["session_id"], {"query": "Q1", "sql": "SELECT 1", "explanation": "Full answer"}, source="p1", db_path=self.db_path)
+
+        # Rename
+        self.assertTrue(rename_project_thread(t1["session_id"], "Renamed Thread", db_path=self.db_path))
+        # Pin thread sorts t1 before newer t2
+        self.assertTrue(toggle_pin_thread(t1["session_id"], db_path=self.db_path))
+        ordered = list_project_threads("p1", db_path=self.db_path)
+        self.assertEqual(ordered[0]["session_id"], t1["session_id"])
+        self.assertEqual(ordered[0]["title"], "Renamed Thread")
+
+        # Pin project sorts p1 before newer p2
+        self.assertTrue(toggle_pin_project("p1", db_path=self.db_path))
+        projs = list_projects(db_path=self.db_path, discover_uploads=False)
+        self.assertEqual(projs[0]["project_id"], "p1")
+
+        # Fork duplicates turns cleanly
+        forked = fork_project_thread(t1["session_id"], db_path=self.db_path)
+        self.assertIsNotNone(forked)
+        self.assertIn("(Fork)", forked["title"])
+        self.assertEqual(len(forked["turns"]), 1)
+        self.assertEqual(forked["turns"][0]["explanation"], "Full answer")
+
+        # Archive hides thread from active list
+        self.assertTrue(archive_project_thread(t2["session_id"], db_path=self.db_path))
+        active_ids = [t["session_id"] for t in list_project_threads("p1", db_path=self.db_path)]
+        self.assertNotIn(t2["session_id"], active_ids)
+
+        # Delete removes thread completely
+        self.assertTrue(delete_project_thread(forked["session_id"], db_path=self.db_path))
+        active_ids2 = [t["session_id"] for t in list_project_threads("p1", db_path=self.db_path)]
+        self.assertNotIn(forked["session_id"], active_ids2)
+
+        # Verify single-screen guard & auto-deploy reload in apps/web
+        repo_root = pathlib.Path(__file__).resolve().parents[2]
+        app_src = (repo_root / "apps/web/app.py").read_text(encoding="utf-8")
+        self.assertIn("_DEPLOY_SIG", app_src)
+        for py_path in (repo_root / "apps/web").rglob("*.py"):
+            src = py_path.read_text(encoding="utf-8")
+            self.assertNotIn('st.session_state["view_mode"] = "settings"', src, f"2nd-screen route found in {py_path}")
 
 
 if __name__ == "__main__":

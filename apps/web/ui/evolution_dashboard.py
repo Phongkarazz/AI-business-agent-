@@ -42,7 +42,8 @@ def render_evolution_dashboard():
             st.rerun()
         settings_back_lbl = "← Back to Settings" if is_en else "← Về Thiết lập"
         if st.button(settings_back_lbl, use_container_width=True, type="secondary", key="btn_evo_back_settings"):
-            st.session_state["view_mode"] = "settings"
+            st.session_state["view_mode"] = "chat"
+            st.session_state["_open_settings_next"] = True
             st.rerun()
 
     # 2. Factual Summary Metrics (No fabricated scores or jargon)

@@ -2,14 +2,23 @@ from __future__ import annotations
 from server.analytics.heuristics._imports import *  # noqa: F401,F403
 
 def humanize_name_vi(name: str) -> str:
-    """Chuyển đổi tên bảng hoặc tên cột kỹ thuật (e.g. order_date, total_amount, g_moi) sang cụm từ tiếng Việt tự nhiên."""
+    """Chuyển đổi tên bảng hoặc tên cột kỹ thuật (e.g. order_date, total_amount, g_moi, T Tiền) sang cụm từ tiếng Việt tự nhiên."""
     if not name:
         return ""
     s = str(name).strip()
+    norm = re.sub(r"[^a-zA-Z0-9]", "", s).lower()
+    try:
+        from server.shared.column_labels import expand_vn_abbreviations
+
+        if norm not in ("sotien", "tongsotien", "thanhtien", "tongdoanhthu", "tongdoanhso"):
+            abbr_hit = expand_vn_abbreviations(s)
+            if abbr_hit:
+                return abbr_hit
+    except Exception:
+        pass
+
     if any(c in s for c in "áàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựíìỉĩịđýỳỷỹỵÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÉÈẺẼẸÊẾỀỂỄỆÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÍÌỈĨỊĐÝỲỶỸỴ"):
         return s
-
-    norm = re.sub(r"[^a-zA-Z0-9]", "", s).lower()
     vi_terms = {
         "sales": "Doanh số",
         "totalsales": "Tổng doanh số",

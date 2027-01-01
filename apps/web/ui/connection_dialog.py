@@ -30,7 +30,8 @@ def render_auto_connect_failed_view(error_msg: str):
 
         with c2:
             if st.button("Mở Cài đặt", use_container_width=True):
-                st.session_state["view_mode"] = "settings"
+                st.session_state["view_mode"] = "chat"
+                st.session_state["_open_settings_next"] = True
                 st.session_state["_auto_connect_error"] = None
                 st.rerun()
 

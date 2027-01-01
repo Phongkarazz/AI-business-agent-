@@ -11,10 +11,12 @@ from apps.web.ui.projects_sidebar import _hydrate_thread_history, _switch_to_pro
 from apps.web.ui.settings_modal import show_settings_dialog
 from server.database.project_store import (
     create_project_thread,
+    delete_project_thread,
     list_project_threads,
     list_projects,
     slugify_project_id,
 )
+from server.shared.column_labels import clean_vn_display_text
 from server.shared.i18n import get_current_language
 
 
@@ -61,26 +63,38 @@ def _mobile_projects_sheet(connect_fn: Callable[..., tuple[bool, str]]) -> None:
                 st.caption("No threads yet" if is_en else "Chưa có thread nào")
             for th in threads:
                 tid = th["session_id"]
-                raw_title = (th.get("title") or "").strip() or ("New thread" if is_en else "Thread mới")
-                short_title = raw_title if len(raw_title) <= 38 else raw_title[:37] + "…"
+                raw_title = clean_vn_display_text((th.get("title") or "").strip()) or (
+                    "New thread" if is_en else "Thread mới"
+                )
+                short_title = raw_title if len(raw_title) <= 32 else raw_title[:31] + "…"
                 is_curr = is_active and tid == active_sid
-                if st.button(
-                    short_title,
-                    key=f"mob_th_{pid}_{tid}",
-                    type="primary" if is_curr else "secondary",
-                    use_container_width=True,
-                    help=raw_title,
-                ):
-                    if not is_active and not _switch_to_project(proj, connect_fn):
-                        return
-                    st.session_state["active_project_id"] = pid
-                    st.session_state["session_id"] = tid
-                    st.session_state["history"] = _hydrate_thread_history(
-                        tid, st.session_state.get("engine"), lang
-                    )
-                    st.session_state["focused_turn_idx"] = None
-                    st.session_state["view_mode"] = "chat"
-                    st.rerun()
+                ct_open, ct_del = st.columns([0.84, 0.16], gap="small")
+                with ct_open:
+                    if st.button(
+                        short_title,
+                        key=f"mob_th_{pid}_{tid}",
+                        type="primary" if is_curr else "secondary",
+                        use_container_width=True,
+                        help=raw_title,
+                    ):
+                        if not is_active and not _switch_to_project(proj, connect_fn):
+                            return
+                        st.session_state["active_project_id"] = pid
+                        st.session_state["session_id"] = tid
+                        st.session_state["history"] = _hydrate_thread_history(
+                            tid, st.session_state.get("engine"), lang
+                        )
+                        st.session_state["focused_turn_idx"] = None
+                        st.session_state["view_mode"] = "chat"
+                        st.rerun()
+                with ct_del:
+                    if st.button("×", key=f"mob_del_{pid}_{tid}", use_container_width=True):
+                        delete_project_thread(tid)
+                        if is_curr:
+                            fresh = create_project_thread(pid)
+                            st.session_state["session_id"] = fresh["session_id"]
+                            st.session_state["history"] = []
+                        st.rerun()
 
 
 def render_mobile_bottom_nav(*, connect_fn: Callable[..., tuple[bool, str]]) -> None:

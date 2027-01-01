@@ -159,6 +159,7 @@ def generate_dynamic_heuristic_prompts(tables: list[str], schema_context: str = 
         h_sec_dim = humanize_name_vi(sec_dim)
         h_entity = humanize_name_vi(main_entity)
         h_table = humanize_name_vi(main_table)
+        _tot_metric = h_metric.lower() if h_metric.lower().startswith("tổng ") else f"tổng {h_metric.lower()}"
 
         # 1. LĂNG KÍNH 1: XU HƯỚNG & BIẾN ĐỘNG THỜI GIAN
         trend_cards = []
@@ -166,7 +167,7 @@ def generate_dynamic_heuristic_prompts(tables: list[str], schema_context: str = 
             trend_cards.append({
                 "icon": _svg_icon("trend", "#00F0FF"),
                 "title": f"Xu Hướng {h_metric} Theo {h_time}",
-                "prompt": f"Xu hướng tổng {h_metric.lower()} theo từng {h_time.lower()} thay đổi như thế nào?",
+                "prompt": f"Xu hướng {_tot_metric} theo từng {h_time.lower()} thay đổi như thế nào?",
                 "desc": f"Biểu đồ đường theo dõi chu kỳ tăng trưởng {h_metric.lower()} qua thời gian"
             })
             if dim_cols:

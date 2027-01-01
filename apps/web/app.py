@@ -4,6 +4,7 @@ Featuring standalone Onboarding & Settings, interactive Table Explorer Sidebar,
 direct History Inspection, Schema-Grounded Starter Cards, and Follow-up Suggestions.
 """
 
+import importlib
 import os
 import pathlib
 import re
@@ -11,6 +12,39 @@ import sys
 import textwrap
 import time
 import streamlit as st
+
+
+def _read_git_head_sha() -> str:
+    """Read current git HEAD SHA in <0.05ms so Streamlit Cloud auto-purges stale sys.modules after git pull."""
+    try:
+        git_dir = pathlib.Path(__file__).resolve().parents[2] / ".git"
+        head_file = git_dir / "HEAD"
+        if not head_file.is_file():
+            return "nogit"
+        raw = head_file.read_text(encoding="utf-8").strip()
+        if raw.startswith("ref:"):
+            ref_path = git_dir / raw.split(":", 1)[1].strip()
+            if ref_path.is_file():
+                return ref_path.read_text(encoding="utf-8").strip()[:12]
+        return raw[:12]
+    except Exception:
+        return "unknown"
+
+
+CACHE_BUILD_ID = "20270101_antigravity_single_screen_v241"
+_DEPLOY_SIG = f"{CACHE_BUILD_ID}:{_read_git_head_sha()}"
+_PREV_DEPLOY_SIG = getattr(sys, "_veraxus_deploy_sig", None)
+if _PREV_DEPLOY_SIG != _DEPLOY_SIG and (_PREV_DEPLOY_SIG is not None or "unittest" not in sys.modules):
+    for _mod_k in list(sys.modules):
+        if _mod_k in ("apps", "server") or _mod_k.startswith(("apps.", "server.")):
+            sys.modules.pop(_mod_k, None)
+    importlib.invalidate_caches()
+    try:
+        st.cache_data.clear()
+    except Exception:
+        pass
+setattr(sys, "_veraxus_deploy_sig", _DEPLOY_SIG)
+
 from apps.web.ui.branding import render_veraxus_logo_svg
 
 # ---------------------------------------------------------
@@ -319,8 +353,31 @@ if (
                     st.rerun()
                 else:
                     st.session_state["_auto_connect_error"] = detail
-                    st.session_state["view_mode"] = "settings"
+                    st.session_state["view_mode"] = "chat"
+                    st.session_state["_open_settings_next"] = True
                     st.rerun()
+
+# Zero-2nd-screen guarantee: if still disconnected on fresh boot, connect default local workspace/demo automatically
+if not st.session_state.get("connected") and not st.session_state.get("_fallback_demo_attempted", False):
+    st.session_state["_fallback_demo_attempted"] = True
+    ok_fb, _ = perform_connection(
+        use_demo=True,
+        db_host="",
+        db_port="3306",
+        db_user="",
+        db_pass="",
+        db_name="demo_chocolate",
+        use_ssl=False,
+        run_local=False,
+        effective_provider="Ollama (Local AI Offline)",
+        clean_api_key="ollama",
+        custom_base_url="http://localhost:11434/v1",
+        selected_model="qwen2.5-coder:3b",
+        schema_context_input="",
+    )
+    if ok_fb:
+        st.session_state["view_mode"] = "chat"
+        st.rerun()
 
 # ---------------------------------------------------------
 # 4. Điều hướng Giao diện (Routing)

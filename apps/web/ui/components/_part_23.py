@@ -172,7 +172,8 @@ def render_result(result: dict, turn_id: str):
             c_e1, c_e2 = st.columns([1.5, 1.5])
             with c_e1:
                 if st.button("Mở Cài đặt (Đổi sang Gemini Miễn phí / Cập nhật Key)" if not is_en else "Open Settings (Switch Provider / Update Key)", key=f"btn_err_settings_{turn_id}", type="primary", use_container_width=True):
-                    st.session_state["view_mode"] = "settings"
+                    st.session_state["view_mode"] = "chat"
+                    st.session_state["_open_settings_next"] = True
                     st.rerun()
             with c_e2:
                 if "openrouter" in err_msg.lower():

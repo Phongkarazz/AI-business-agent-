@@ -258,6 +258,16 @@ def _humanize_vi_schema_label(raw_name: Optional[str], sql_name: str, is_table: 
         return _VI_SCHEMA_TOKEN_LABELS[s_low]
     raw_clean = re.sub(r"^(?:TIỀN|NGÀY|SỐ|THÔNG TIN)\s*-\s*", "", str(raw_name or "").strip(), flags=re.IGNORECASE)
     raw_clean = re.sub(r"\s+", " ", raw_clean).strip()
+    if not is_table:
+        try:
+            from server.shared.column_labels import expand_vn_abbreviations
+
+            for cand in (raw_clean, s_low):
+                abbr_hit = expand_vn_abbreviations(cand)
+                if abbr_hit:
+                    return abbr_hit.lower()
+        except Exception:
+            pass
     if raw_clean and "_" not in raw_clean and any(ord(ch) > 127 or ch == " " for ch in raw_clean):
         return raw_clean.lower() if not raw_clean.isupper() else raw_clean
     parts = [p for p in re.split(r"[_.\s]+", s_low) if p]

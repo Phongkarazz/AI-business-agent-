@@ -8,14 +8,15 @@ def _sp_build_datamate_suggested_questions_s2(*, _add=None, _rotate_list=None, c
             gt_disp = g_item["table_disp"]
             gx_disp = g_item["text_disp"]
             gn_disp = g_item["num_disp"]
+            _gn_tot = gn_disp if str(gn_disp).lower().startswith("tổng ") else f"tổng {gn_disp}"
             _add(
                 gt_tag,
-                f"Top 5 {gx_disp} theo tổng {gn_disp} trong {gt_disp}?",
+                f"Top 5 {gx_disp} theo {_gn_tot} trong {gt_disp}?",
                 f"Top 5 {gx_disp} by total {gn_disp} in {gt_disp}?",
             )
             _add(
                 gt_tag,
-                f"{str(gx_disp).capitalize()} nào có tổng {gn_disp} cao nhất và thấp nhất trong {gt_disp}?",
+                f"{str(gx_disp).capitalize()} nào có {_gn_tot} cao nhất và thấp nhất trong {gt_disp}?",
                 f"Highest and lowest {gx_disp} by total {gn_disp} in {gt_disp}?",
             )
 

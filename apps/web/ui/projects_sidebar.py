@@ -10,6 +10,7 @@ from apps.web.ui.branding import render_veraxus_logo_svg
 from apps.web.ui.create_project_modal import show_create_project_dialog
 from apps.web.ui.i18n_ui import render_language_switcher_button
 from apps.web.ui.settings_modal import show_settings_dialog
+from apps.web.ui.thread_actions import render_sidebar_thread_row
 from server.analytics.anomaly import analyze_data_anomalies
 from server.database.project_store import (
     create_project_thread,
@@ -213,6 +214,48 @@ def render_antigravity_projects_sidebar(
                     white-space: nowrap !important;
                     justify-content: center !important;
                 }
+                /* Keep thread title left-aligned inside 3-col thread action row */
+                [data-testid="stSidebar"] div[class*="st-key-sb_th_"] button,
+                [data-testid="stSidebar"] div[class*="st-key-sb_th_"] button > div,
+                [data-testid="stSidebar"] div[class*="st-key-sb_th_"] button p {
+                    text-align: left !important;
+                    justify-content: flex-start !important;
+                    padding-left: 6px !important;
+                    font-size: 0.79rem !important;
+                }
+                /* Compact borderless Antigravity '⋯' popover & '×' delete buttons on thread rows */
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button,
+                [data-testid="stSidebar"] div[class*="st-key-sb_del_"] button {
+                    background: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    min-height: 28px !important;
+                    height: 28px !important;
+                    min-width: 0 !important;
+                    padding: 0 !important;
+                    color: #64748B !important;
+                    font-size: 0.88rem !important;
+                    justify-content: center !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button svg {
+                    display: none !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-vx_throw_"] [data-testid="stPopover"] button:hover {
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    color: #F8FAFC !important;
+                }
+                [data-testid="stSidebar"] div[class*="st-key-sb_del_"] button:hover {
+                    background: rgba(248, 113, 113, 0.14) !important;
+                    color: #F87171 !important;
+                }
+                /* Sleek dark Antigravity context menu popover */
+                div[data-baseweb="popover"] > div,
+                div[data-testid="stPopoverBody"] {
+                    background: #141822 !important;
+                    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+                    border-radius: 12px !important;
+                    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+                }
                 [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] .stButton > button,
                 [data-testid="stSidebar"] div[class*="st-key-sidebar_btn_new_project"] button[data-testid="stBaseButton-primary"] {
                     background: #2563EB !important;
@@ -254,7 +297,8 @@ def render_antigravity_projects_sidebar(
             pid = proj["project_id"]
             is_active = pid == active_pid
             t_count = int(proj.get("table_count") or 0)
-            label = f"{proj['name']}" + (f" · {t_count}" if t_count > 0 else "")
+            p_pin = "★ " if proj.get("pinned") else ""
+            label = f"{p_pin}{proj['name']}" + (f" · {t_count}" if t_count > 0 else "")
             with st.expander(label, expanded=is_active):
                 c_new, c_dash = st.columns([0.46, 0.54], gap="small")
                 with c_new:
@@ -321,36 +365,17 @@ def render_antigravity_projects_sidebar(
                 if not threads:
                     st.caption("No threads yet" if is_en else "Chưa có thread nào")
                 for th in threads:
-                    tid = th["session_id"]
-                    raw_title = (th.get("title") or "").strip() or ("New thread" if is_en else "Thread mới")
-                    short_title = raw_title if len(raw_title) <= 28 else raw_title[:27] + "…"
-                    is_curr_th = is_active and tid == active_sid
-                    if is_curr_th:
-                        with st.container(key=f"vx_active_th_{pid}_{tid}"):
-                            clicked = st.button(
-                                short_title,
-                                key=f"sb_th_{pid}_{tid}",
-                                use_container_width=True,
-                                type="secondary",
-                                help=raw_title,
-                            )
-                    else:
-                        clicked = st.button(
-                            short_title,
-                            key=f"sb_th_{pid}_{tid}",
-                            use_container_width=True,
-                            type="secondary",
-                            help=raw_title,
-                        )
-                    if clicked:
-                        if not is_active and not _switch_to_project(proj, connect_fn):
-                            return
-                        st.session_state["active_project_id"] = pid
-                        st.session_state["session_id"] = tid
-                        st.session_state["history"] = _hydrate_thread_history(tid, st.session_state.get("engine"), lang)
-                        st.session_state["focused_turn_idx"] = None
-                        st.session_state["view_mode"] = "chat"
-                        st.rerun()
+                    render_sidebar_thread_row(
+                        proj=proj,
+                        th=th,
+                        is_active_proj=is_active,
+                        active_sid=active_sid,
+                        is_en=is_en,
+                        lang=lang,
+                        connect_fn=connect_fn,
+                        switch_fn=_switch_to_project,
+                        hydrate_fn=_hydrate_thread_history,
+                    )
 
         st.markdown("<hr style='margin: 12px 0 10px 0; border: none; border-top: 1px solid rgba(255,255,255,0.08);' />", unsafe_allow_html=True)
 

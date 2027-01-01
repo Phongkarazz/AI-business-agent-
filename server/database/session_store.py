@@ -62,6 +62,16 @@ def _connect(db_path: Optional[str] = None) -> sqlite3.Connection:
         )
         """
     )
+    sess_cols = {
+        str(r["name"])
+        for r in conn.execute("PRAGMA table_info(agent_sessions)").fetchall()
+    }
+    for s_col, s_ddl in (
+        ("pinned", "INTEGER NOT NULL DEFAULT 0"),
+        ("archived", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if s_col not in sess_cols:
+            conn.execute(f"ALTER TABLE agent_sessions ADD COLUMN {s_col} {s_ddl}")
     existing_cols = {
         str(r["name"])
         for r in conn.execute("PRAGMA table_info(agent_session_turns)").fetchall()
@@ -97,7 +107,7 @@ def create_session(
             (sid, clean_source, clean_title, now, now),
         )
         row = conn.execute(
-            "SELECT session_id, source, title, query_state_json, created_at, updated_at FROM agent_sessions WHERE session_id = ?",
+            "SELECT session_id, source, title, query_state_json, pinned, archived, created_at, updated_at FROM agent_sessions WHERE session_id = ?",
             (sid,),
         ).fetchone()
     return {
@@ -105,6 +115,8 @@ def create_session(
         "source": row["source"],
         "title": row["title"],
         "query_state": json.loads(row["query_state_json"] or "{}"),
+        "pinned": bool(row["pinned"]),
+        "archived": bool(row["archived"]),
         "turn_count": 0,
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -122,11 +134,11 @@ def list_sessions(
         if source:
             rows = conn.execute(
                 """
-                SELECT s.session_id, s.source, s.title, s.query_state_json, s.created_at, s.updated_at,
+                SELECT s.session_id, s.source, s.title, s.query_state_json, s.pinned, s.archived, s.created_at, s.updated_at,
                        (SELECT COUNT(*) FROM agent_session_turns t WHERE t.session_id = s.session_id) AS turn_count
                 FROM agent_sessions s
-                WHERE s.source = ?
-                ORDER BY s.updated_at DESC
+                WHERE s.source = ? AND COALESCE(s.archived, 0) = 0
+                ORDER BY COALESCE(s.pinned, 0) DESC, s.updated_at DESC
                 LIMIT ?
                 """,
                 (source.strip(), lim),
@@ -134,10 +146,11 @@ def list_sessions(
         else:
             rows = conn.execute(
                 """
-                SELECT s.session_id, s.source, s.title, s.query_state_json, s.created_at, s.updated_at,
+                SELECT s.session_id, s.source, s.title, s.query_state_json, s.pinned, s.archived, s.created_at, s.updated_at,
                        (SELECT COUNT(*) FROM agent_session_turns t WHERE t.session_id = s.session_id) AS turn_count
                 FROM agent_sessions s
-                ORDER BY s.updated_at DESC
+                WHERE COALESCE(s.archived, 0) = 0
+                ORDER BY COALESCE(s.pinned, 0) DESC, s.updated_at DESC
                 LIMIT ?
                 """,
                 (lim,),
@@ -148,6 +161,8 @@ def list_sessions(
             "source": r["source"],
             "title": r["title"],
             "query_state": json.loads(r["query_state_json"] or "{}"),
+            "pinned": bool(r["pinned"]),
+            "archived": bool(r["archived"]),
             "turn_count": int(r["turn_count"] or 0),
             "created_at": r["created_at"],
             "updated_at": r["updated_at"],
@@ -166,7 +181,7 @@ def get_session(
         return None
     with _connect(db_path) as conn:
         row = conn.execute(
-            "SELECT session_id, source, title, query_state_json, created_at, updated_at FROM agent_sessions WHERE session_id = ?",
+            "SELECT session_id, source, title, query_state_json, pinned, archived, created_at, updated_at FROM agent_sessions WHERE session_id = ?",
             (sid,),
         ).fetchone()
         if not row:
@@ -208,6 +223,8 @@ def get_session(
         "source": row["source"],
         "title": row["title"],
         "query_state": json.loads(row["query_state_json"] or "{}"),
+        "pinned": bool(row["pinned"]),
+        "archived": bool(row["archived"]),
         "turn_count": len(turns),
         "turns": turns,
         "created_at": row["created_at"],
