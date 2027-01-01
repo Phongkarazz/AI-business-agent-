@@ -2,7 +2,7 @@ from __future__ import annotations
 from server.analytics.heuristics._imports import *  # noqa: F401,F403
 
 def humanize_name_vi(name: str) -> str:
-    """Chuyển đổi tên bảng hoặc tên cột kỹ thuật (e.g. order_date, total_amount) sang cụm từ tiếng Việt tự nhiên."""
+    """Chuyển đổi tên bảng hoặc tên cột kỹ thuật (e.g. order_date, total_amount, g_moi) sang cụm từ tiếng Việt tự nhiên."""
     if not name:
         return ""
     s = str(name).strip()
@@ -171,6 +171,15 @@ def humanize_name_vi(name: str) -> str:
     }
     if norm in vi_terms:
         return vi_terms[norm]
+
+    try:
+        from server.shared.column_labels import expand_vn_abbreviations
+
+        abbr_hit = expand_vn_abbreviations(s)
+        if abbr_hit:
+            return abbr_hit
+    except Exception:
+        pass
 
     clean = re.sub(r"([a-z])([A-Z])", r"\1 \2", s).replace("_", " ").strip().title()
     restored = restore_vietnamese_diacritics(clean)

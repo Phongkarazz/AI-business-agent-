@@ -78,7 +78,7 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b3(*, _fm
     elif any(k in m_low for k in ["raisecount", "lần tăng", "raise"]):
         card_icon = "📈 "
     else:
-        card_icon = "📊 "
+        card_icon = ""
 
     if target_idx is not None and target_idx in valid_vals.index:
         t_val = df.loc[target_idx, m_col]
@@ -90,13 +90,13 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b3(*, _fm
         delta_vs_avg = f"{sign}{pct_vs_avg:.1f}% vs TB"
 
         with col1:
-            st.metric(f"🎯 {target_name}", fmt_t_val, delta=f"Hạng {rank}/{total_rows}")
+            st.metric(f"{target_name}", fmt_t_val, delta=f"Hạng {rank}/{total_rows}")
         with col2:
-            st.metric(f"📈 " + ("Trung bình" if not is_en else "Average"), fmt_avg, delta=delta_vs_avg)
+            st.metric("Average" if is_en else "Trung bình", fmt_avg, delta=delta_vs_avg)
         with col3:
             st.metric(f"{card_icon}{clean_card_title}{scope_suffix}", fmt_total)
         with col4:
-            st.metric(f"🏆 " + ("Đỉnh cao nhất" if not is_en else "Peak Record"), peak_label, delta=peak_delta_val)
+            st.metric("Peak Record" if is_en else "Đỉnh cao nhất", peak_label, delta=peak_delta_val)
     else:
         display_rows_count = real_rows_count if (has_unassigned and real_rows_count > 0) else total_rows
         card1_delta = f"+ {int(unassigned_measure_sum):,} chưa phân đội" if (is_hc_measure and unassigned_measure_sum > 0) else (f"+ {int(unassigned_measure_sum):,} chưa phân loại" if (has_unassigned and unassigned_measure_sum > 0) else None)
@@ -138,9 +138,9 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b3(*, _fm
                 _card1_top_delta = (f"Toàn bộ {display_rows_count}/{display_rows_count} trong CSDL" if _is_db_capped else card1_delta) if not is_en else (f"All {display_rows_count}/{display_rows_count} in DB" if _is_db_capped else card1_delta)
 
                 if is_comparison_query and total_rows == 2:
-                    st.metric("⚖️ " + ("So sánh Đối chiếu" if not is_en else "Min-Max Comparison"), f"2{_entity_top}")
+                    st.metric("Min-Max Comparison" if is_en else "So sánh đối chiếu", f"2{_entity_top}")
                 else:
-                    st.metric("🏆 " + ("Xếp hạng" if not is_en else "Ranking"), f"Top {display_rows_count}{_entity_top}", delta=_card1_top_delta, help=f"CSDL có tổng cộng {display_rows_count}{_entity_top.lower()}, đã hiển thị đầy đủ 100% dữ liệu." if _is_db_capped else None)
+                    st.metric("Ranking" if is_en else "Xếp hạng", f"Top {display_rows_count}{_entity_top}", delta=_card1_top_delta, help=f"CSDL có tổng cộng {display_rows_count}{_entity_top.lower()}, đã hiển thị đầy đủ 100% dữ liệu." if _is_db_capped else None)
             else:
                 _dim_low = str(_dim_col).lower()
                 if any(k in _dim_low for k in ["ngay", "ngày", "date", "day"]):
@@ -180,7 +180,7 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b3(*, _fm
                     _card1_title = "👥 " + ("Số nhân sự" if not is_en else "Employees")
                     _card1_val = f"{display_rows_count:,} Người"
                 else:
-                    _card1_title = "📋 " + ("Tổng số đối tượng" if not is_en else "Total Entities")
+                    _card1_title = "Total Entities" if is_en else "Tổng số đối tượng"
                     _card1_val = f"{display_rows_count:,}"
                 st.metric(_card1_title, _card1_val, delta=card1_delta)
         card2_title = f"{card_icon}{clean_card_title}{scope_suffix}"
@@ -199,17 +199,17 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b3(*, _fm
             st.metric(card2_title, fmt_total, delta=card2_delta, help=f"Tổng số liệu trên toàn bộ {display_rows_count} đối tượng" if not is_en else f"Total aggregated across all {display_rows_count} records")
         with col3:
             if is_comparison_query and total_rows == 2:
-                peak_title = "🥇 " + ("Lớn nhất" if not is_en else "Largest")
+                peak_title = "Largest" if is_en else "Lớn nhất"
                 st.metric(peak_title, peak_label, delta=peak_delta_val)
             else:
-                st.metric(f"📈 " + ("Trung bình" if not is_en else "Average"), fmt_avg, help=f"Mức trung bình trên mỗi đối tượng" if not is_en else "Average per entity")
+                st.metric("Average" if is_en else "Trung bình", fmt_avg, help=f"Mức trung bình trên mỗi đối tượng" if not is_en else "Average per entity")
         with col4:
             if is_comparison_query and total_rows == 2:
                 min_delta_val = f"{int(min_val):,} Người" if is_hc_measure else f"{_fmt_kpi_val(min_val)}"
-                min_title = "📉 " + ("Nhỏ nhất" if not is_en else "Smallest")
+                min_title = "Smallest" if is_en else "Nhỏ nhất"
                 st.metric(min_title, min_label, delta=min_delta_val)
             else:
-                peak_title = "🏆 " + ("Đội lớn nhất" if (is_hc_measure and any(k in str(label_cols[0] if label_cols else "").lower() for k in ["team", "đội"])) else ("Đỉnh cao nhất" if not is_en else "Peak Record"))
+                peak_title = "Đội lớn nhất" if (is_hc_measure and any(k in str(label_cols[0] if label_cols else "").lower() for k in ["team", "đội"])) else ("Peak Record" if is_en else "Đỉnh cao nhất")
                 clean_peak_label = peak_label
                 pct_cols_for_peak = [c for c in df.columns if any(k in str(c).lower() for k in ["pct", "percent", "tỷ lệ", "tỉ lệ", "contribution", "tỷ trọng"])]
                 if pct_cols_for_peak and max_idx in df.index and not _is_pct_measure:

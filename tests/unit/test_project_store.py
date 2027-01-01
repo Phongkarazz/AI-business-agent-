@@ -122,6 +122,58 @@ class TestProjectStore(unittest.TestCase):
         self.assertIn("except ImportError:", app_src)
         self.assertIn('_purge_pkg_tree("server.database.crm_queries", "apps.web.ui.crm_dashboard", "apps.web.visualization")', app_src)
 
+    def test_lossless_turn_persistence_and_settings_modal(self) -> None:
+        from apps.web.ui import settings_modal
+        from server.analytics.heuristics import humanize_name_vi
+        from server.database.session_store import get_session
+        from server.shared.column_labels import format_col_title
+
+        self.assertTrue(callable(getattr(settings_modal, "show_settings_dialog", None)))
+        repo_root = pathlib.Path(__file__).resolve().parents[2]
+        sidebar_src = (repo_root / "apps/web/ui/projects_sidebar.py").read_text(encoding="utf-8")
+        self.assertIn("show_settings_dialog", sidebar_src)
+
+        long_sql = "SELECT col_a, col_b, " + ", ".join(f"SUM(m{i}) AS metric_{i}" for i in range(40)) + " FROM sales GROUP BY col_a, col_b ORDER BY col_a"
+        self.assertGreater(len(long_sql), 500)
+        long_md = "### Phân tích chi tiết\n\n" + "\n".join(f"- Dòng nhận xét số {i}: doanh thu tăng đều." for i in range(35))
+        self.assertGreater(len(long_md), 1000)
+
+        upsert_project("proj_full", "Project Full", db_path=self.db_path)
+        th = create_project_thread("proj_full", title="Long Turn", db_path=self.db_path)
+        append_turn(
+            th["session_id"],
+            {
+                "query": "Kiểm tra lưu đầy đủ",
+                "sql": long_sql,
+                "explanation": long_md,
+                "insights": long_md,
+                "followups": ["Gợi ý 1", "Gợi ý 2"],
+                "columns": ["col_a", "col_b"],
+                "row_count": 12,
+            },
+            source="proj_full",
+            db_path=self.db_path,
+        )
+        loaded = get_session(th["session_id"], db_path=self.db_path)
+        self.assertIsNotNone(loaded)
+        turn = loaded["turns"][0]
+        self.assertEqual(turn["sql"], long_sql)
+        self.assertEqual(turn["explanation"], long_md)
+        self.assertEqual(turn["insights"], long_md)
+        self.assertEqual(turn["followups"], ["Gợi ý 1", "Gợi ý 2"])
+
+        for raw_col, expected in (
+            ("g_moi", "Giá mới"),
+            ("ng_ap_dung", "Ngày áp dụng"),
+            ("tong_t_tien", "Tổng tiền"),
+            ("sl_huy", "Số lượng hủy"),
+            ("ng_pn", "Ngày phiếu nhập"),
+            ("ten_mh", "Tên mặt hàng"),
+            ("c_lai", "Còn lại"),
+        ):
+            self.assertEqual(format_col_title(raw_col), expected)
+            self.assertEqual(humanize_name_vi(raw_col), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

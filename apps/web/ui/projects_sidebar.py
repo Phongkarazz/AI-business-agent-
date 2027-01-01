@@ -9,6 +9,8 @@ import streamlit as st
 from apps.web.ui.branding import render_veraxus_logo_svg
 from apps.web.ui.create_project_modal import show_create_project_dialog
 from apps.web.ui.i18n_ui import render_language_switcher_button
+from apps.web.ui.settings_modal import show_settings_dialog
+from server.analytics.anomaly import analyze_data_anomalies
 from server.database.project_store import (
     create_project_thread,
     list_project_threads,
@@ -68,7 +70,7 @@ def _switch_to_project(
 
 
 def _hydrate_thread_history(session_id: str, engine: Any, lang: str) -> List[Dict[str, Any]]:
-    """Load persisted thread turns and re-execute read-only SQL safely for display."""
+    """Load persisted thread turns with full SQL, Markdown insights, anomalies, and follow-ups."""
     sess = get_session(session_id)
     if not sess:
         return []
@@ -76,16 +78,27 @@ def _hydrate_thread_history(session_id: str, engine: Any, lang: str) -> List[Dic
     for tr in sess.get("turns") or []:
         sql = str(tr.get("sql") or "").strip()
         df = None
+        anomalies_info: Dict[str, Any] = {}
         if sql and engine is not None and sql.lower().lstrip().startswith(("select", "with")):
             try:
                 df, _ = read_sql_capped(sql, engine, cap=250, timeout_seconds=5.0)
+                if df is not None and not df.empty:
+                    anomalies_info = analyze_data_anomalies(df) or {}
             except Exception:
                 df = None
+        full_exp = str(tr.get("explanation") or tr.get("summary") or "").strip() or None
+        full_ins = str(tr.get("insights") or "").strip() or None
+        has_df = df is not None and not df.empty
+        if has_df and full_exp and full_ins and full_exp == full_ins:
+            full_exp = None
         hydrated.append({
             "query": str(tr.get("query") or ""),
             "sql": sql or None,
             "df": df,
-            "explanation": str(tr.get("summary") or "") or None,
+            "explanation": full_exp,
+            "insights": full_ins,
+            "anomalies_info": anomalies_info,
+            "followups": list(tr.get("followups") or []),
             "lang": lang,
             "is_datamate_turn": st.session_state.get("datamate_knowledge") is not None,
         })
@@ -341,14 +354,13 @@ def render_antigravity_projects_sidebar(
 
         st.markdown("<hr style='margin: 12px 0 10px 0; border: none; border-top: 1px solid rgba(255,255,255,0.08);' />", unsafe_allow_html=True)
 
-        # Bottom footer: AI Settings + Language toggle
+        # Bottom footer: AI Settings popup modal + Language toggle
         if st.button(
             "AI & DB Settings" if is_en else "Cấu hình AI & CSDL",
             key="sidebar_btn_settings",
             use_container_width=True,
             type="secondary",
         ):
-            st.session_state["view_mode"] = "settings"
-            st.rerun()
+            show_settings_dialog(connect_fn=connect_fn)
 
         render_language_switcher_button(key_suffix="sidebar_lang_switch")

@@ -73,13 +73,15 @@ def _build_synthesis_prompt(user_query: str, toolbox: AgentToolbox, lang: str) -
             f"Question: {user_query}\n"
             f"SQL used: {toolbox.last_sql or ''}\n"
             f"Result rows ({len(toolbox.last_df) if toolbox.last_df is not None else 0}):\n{sample_str}{anom_str}\n\n"
-            "Write a concise, data-grounded executive answer with 2 short actionable recommendations in English."
+            "Write a concise, data-grounded executive answer with 2 short actionable recommendations in English. "
+            "Use natural business terms and do NOT include raw database table/column identifiers in parentheses."
         )
     return (
         f"Câu hỏi: {user_query}\n"
         f"SQL đã chạy: {toolbox.last_sql or ''}\n"
         f"Kết quả ({len(toolbox.last_df) if toolbox.last_df is not None else 0} dòng):\n{sample_str}{anom_str}\n\n"
-        "Hãy tổng hợp ngắn gọn, chính xác theo đúng số liệu trên và đề xuất 2 hành động ưu tiên bằng tiếng Việt."
+        "Hãy tổng hợp ngắn gọn, chính xác theo đúng số liệu trên và đề xuất 2 hành động ưu tiên bằng tiếng Việt. "
+        "Chỉ dùng nhãn nghiệp vụ tự nhiên, KHÔNG chêm tên bảng/cột kỹ thuật trong ngoặc (VD: tránh `(g_moi)`, `(ng_ap_dung)`, `(tong_t_tien)`, `so_dat_banh`)."
     )
 
 

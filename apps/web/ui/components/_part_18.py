@@ -263,10 +263,10 @@ def _sp_sp_sp_sp_sp_sp_render_executive_kpi_cards_impl_s16_b1_s2_b1_s2_b1(*, _fm
 
     with col3:
         full_p = _fmt_kpi_val_full(peak_val) + _year_unit
-        st.metric(f"🏆 " + (f"Đỉnh cao nhất ({p_disp})" if not is_en else f"Peak ({p_disp})"), fmt_peak, help=full_p if fmt_peak != full_p else None)
+        st.metric(f"Peak ({p_disp})" if is_en else f"Đỉnh cao nhất ({p_disp})", fmt_peak, help=full_p if fmt_peak != full_p else None)
     with col4:
         full_m = _fmt_kpi_val_full(min_val) + _year_unit
-        st.metric(f"📉 " + (f"Thấp nhất ({m_disp})" if not is_en else f"Lowest ({m_disp})"), fmt_min, help=full_m if fmt_min != full_m else None)
+        st.metric(f"Lowest ({m_disp})" if is_en else f"Thấp nhất ({m_disp})", fmt_min, help=full_m if fmt_min != full_m else None)
 
     # Kiểm tra năm 2002 có bị sụt giảm tự nhiên do dữ liệu ghi nhận 8 tháng không
     if any(str(v) == "2002" for v in dim_vals):

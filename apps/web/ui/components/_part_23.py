@@ -124,18 +124,20 @@ def render_result(result: dict, turn_id: str):
             )
         return
 
-    # 1. Hiển thị giải thích tự nhiên / Cố vấn nghiệp vụ từ AI (Zero-Red-Error Advisory Mode)
+    # 1. Hiển thị câu trả lời trực tiếp dạng Markdown phẳng (không hộp xanh rườm rà, không lặp bài phân tích)
     has_df = result.get("df") is not None and not result.get("df").empty
     if result.get("explanation"):
-        exp_text = re.sub(r"^[💡🛡️⚠️\s]+", "", str(result['explanation']).strip())
-        title_exp = "**Notice from Veraxus:**" if is_en else "**Thông báo từ Veraxus:**"
-        st.info(f"{title_exp}\n\n{exp_text}")
+        exp_text = re.sub(r"^[💡🛡️⚠️\s]+", "", str(result["explanation"]).strip())
+        ins_text = str(result.get("insights") or "").strip()
+        is_dup_insight = has_df and bool(ins_text) and (exp_text.strip() == ins_text.strip())
+        if not is_dup_insight:
+            st.markdown(exp_text)
 
-        # Chỉ hiển thị danh sách câu hỏi gợi ý tương thích và dừng lại nếu KHÔNG có dữ liệu bảng để vẽ biểu đồ
+        # Chỉ hiển thị gợi ý tiếp theo và dừng lại nếu KHÔNG có dữ liệu bảng để vẽ biểu đồ
         if not has_df:
             followups = result.get("followups", [])
             if followups:
-                header_compat = "##### " + ("Compatible Suggested Queries:" if is_en else "Câu hỏi gợi ý tương thích:")
+                header_compat = "##### " + ("Follow-up" if is_en else "Gợi ý tiếp theo")
                 _render_followup_query_buttons(
                     followups,
                     turn_id=turn_id,
@@ -209,7 +211,7 @@ def render_result(result: dict, turn_id: str):
         st.warning("No data returned for this query." if is_en else "Không có dữ liệu nào trả về cho câu hỏi này.")
         followups = result.get("followups", [])
         if followups:
-            header_compat = "##### " + ("Compatible Suggested Queries:" if is_en else "Câu hỏi gợi ý tương thích:")
+            header_compat = "##### " + ("Follow-up" if is_en else "Gợi ý tiếp theo")
             _render_followup_query_buttons(
                 followups,
                 turn_id=turn_id,

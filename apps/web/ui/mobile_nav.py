@@ -8,6 +8,7 @@ import streamlit as st
 
 from apps.web.ui.create_project_modal import show_create_project_dialog
 from apps.web.ui.projects_sidebar import _hydrate_thread_history, _switch_to_project
+from apps.web.ui.settings_modal import show_settings_dialog
 from server.database.project_store import (
     create_project_thread,
     list_project_threads,
@@ -127,8 +128,7 @@ def render_mobile_bottom_nav(*, connect_fn: Callable[..., tuple[bool, str]]) -> 
             if st.button(
                 "Config" if is_en else "Cài đặt",
                 key="mob_nav_cfg",
-                type="primary" if view_mode == "settings" else "secondary",
+                type="secondary",
                 use_container_width=True,
             ):
-                st.session_state["view_mode"] = "settings"
-                st.rerun()
+                show_settings_dialog(connect_fn=connect_fn)

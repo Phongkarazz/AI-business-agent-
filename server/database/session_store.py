@@ -53,11 +53,27 @@ def _connect(db_path: Optional[str] = None) -> sqlite3.Connection:
             columns_json TEXT NOT NULL DEFAULT '[]',
             row_count INTEGER NOT NULL DEFAULT 0,
             summary TEXT NOT NULL DEFAULT '',
+            full_sql TEXT NOT NULL DEFAULT '',
+            full_explanation TEXT NOT NULL DEFAULT '',
+            full_insights TEXT NOT NULL DEFAULT '',
+            followups_json TEXT NOT NULL DEFAULT '[]',
             created_at TEXT NOT NULL,
             FOREIGN KEY(session_id) REFERENCES agent_sessions(session_id) ON DELETE CASCADE
         )
         """
     )
+    existing_cols = {
+        str(r["name"])
+        for r in conn.execute("PRAGMA table_info(agent_session_turns)").fetchall()
+    }
+    for col_name, col_ddl in (
+        ("full_sql", "TEXT NOT NULL DEFAULT ''"),
+        ("full_explanation", "TEXT NOT NULL DEFAULT ''"),
+        ("full_insights", "TEXT NOT NULL DEFAULT ''"),
+        ("followups_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ):
+        if col_name not in existing_cols:
+            conn.execute(f"ALTER TABLE agent_session_turns ADD COLUMN {col_name} {col_ddl}")
     return conn
 
 
@@ -157,25 +173,36 @@ def get_session(
             return None
         turn_rows = conn.execute(
             """
-            SELECT turn_idx, query, sql, columns_json, row_count, summary, created_at
+            SELECT turn_idx, query, sql, columns_json, row_count, summary, created_at,
+                   full_sql, full_explanation, full_insights, followups_json
             FROM agent_session_turns
             WHERE session_id = ?
             ORDER BY turn_idx ASC
             """,
             (sid,),
         ).fetchall()
-    turns = [
-        {
-            "turn_idx": int(tr["turn_idx"]),
-            "query": tr["query"],
-            "sql": tr["sql"],
-            "columns": json.loads(tr["columns_json"] or "[]"),
-            "row_count": int(tr["row_count"] or 0),
-            "summary": tr["summary"],
-            "created_at": tr["created_at"],
-        }
-        for tr in turn_rows
-    ]
+    turns = []
+    for tr in turn_rows:
+        try:
+            followups = json.loads(tr["followups_json"] or "[]")
+            if not isinstance(followups, list):
+                followups = []
+        except Exception:
+            followups = []
+        turns.append(
+            {
+                "turn_idx": int(tr["turn_idx"]),
+                "query": tr["query"],
+                "sql": tr["full_sql"] or tr["sql"],
+                "columns": json.loads(tr["columns_json"] or "[]"),
+                "row_count": int(tr["row_count"] or 0),
+                "summary": tr["summary"],
+                "explanation": tr["full_explanation"] or tr["summary"],
+                "insights": tr["full_insights"] or "",
+                "followups": followups,
+                "created_at": tr["created_at"],
+            }
+        )
     return {
         "session_id": row["session_id"],
         "source": row["source"],
@@ -201,6 +228,10 @@ def append_turn(
         existing = get_session(sid, db_path=db_path)
         return existing if existing else create_session(source=source, db_path=db_path, session_id=sid)
     item = norm_list[0]
+    raw_sql = str(turn.get("sql") or "").strip()
+    raw_explanation = str(turn.get("explanation") or "").strip()
+    raw_insights = str(turn.get("insights") or "").strip()
+    raw_followups = [str(f).strip() for f in (turn.get("followups") or []) if f and str(f).strip()]
     now = _utc_now()
     with _connect(db_path) as conn:
         conn.execute(
@@ -217,8 +248,11 @@ def append_turn(
         next_idx = int(max_row["m"] or 0) + 1
         conn.execute(
             """
-            INSERT INTO agent_session_turns (session_id, turn_idx, query, sql, columns_json, row_count, summary, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO agent_session_turns (
+                session_id, turn_idx, query, sql, columns_json, row_count, summary,
+                full_sql, full_explanation, full_insights, followups_json, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 sid,
@@ -228,6 +262,10 @@ def append_turn(
                 json.dumps(item["columns"], ensure_ascii=False),
                 item["row_count"],
                 item["summary"],
+                raw_sql,
+                raw_explanation,
+                raw_insights,
+                json.dumps(raw_followups, ensure_ascii=False),
                 now,
             ),
         )

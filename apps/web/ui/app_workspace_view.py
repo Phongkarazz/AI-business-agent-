@@ -41,6 +41,10 @@ def render_app_workspace() -> None:
         # 4.1 Hiển thị Sidebar tra cứu Projects (CSDL) & Threads + Mobile Bottom Nav
         render_main_sidebar()
         render_mobile_bottom_nav(connect_fn=perform_connection)
+        if st.session_state.pop("_open_create_proj_next", False):
+            from apps.web.ui.create_project_modal import show_create_project_dialog
+
+            show_create_project_dialog(connect_fn=perform_connection)
 
         if st.session_state.get("view_mode", "chat") == "chat":
             import html as _html
@@ -56,16 +60,12 @@ def render_app_workspace() -> None:
                 else ("New thread" if _is_en_ws else "Thread mới")
             )
             _th_lbl = _html.escape(_th_lbl_raw)
-            _ro_lbl = "Read-Only SQL" if _is_en_ws else "SQL Read-Only"
             c_crumb, c_new_th = st.columns([0.84, 0.16], vertical_alignment="center")
             with c_crumb:
                 st.markdown(
-                    f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;'
-                    f'min-width:0;padding:2px 0 6px 0;font-size:0.78rem;color:#94A3B8;">'
-                    f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;">'
-                    f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</span>'
-                    f'<span style="flex-shrink:0;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.1);'
-                    f'font-size:0.72rem;color:#34D399;white-space:nowrap;">{_ro_lbl}</span></div>',
+                    f'<div style="min-width:0;padding:2px 0 8px 0;font-size:0.78rem;color:#94A3B8;'
+                    f'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+                    f'<strong style="color:#E2E8F0;font-weight:600;">{_ap_id}</strong> &nbsp;/&nbsp; {_th_lbl}</div>',
                     unsafe_allow_html=True,
                 )
             with c_new_th:
