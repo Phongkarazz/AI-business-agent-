@@ -184,11 +184,11 @@ APP_CSS_RESPONSIVE = """
         }
 
         /* Stack main-area multi-column layouts vertically on phones (KPI rows keep 2x2 on 641-1024px tablet and 1-col on <=640px) */
-        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) {
+        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not([data-testid="stForm"] *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) {
             flex-wrap: wrap !important;
             gap: 0.55rem !important;
         }
-        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) > div[data-testid="stColumn"] {
+        [data-testid="stMain"] div[data-testid="stHorizontalBlock"]:not([class*="st-key-vx_keep_row_"]):not(.st-key-vx_mobile_nav *):not(.st-key-vx_cp_seg *):not([data-testid="stForm"] *):not(:has(.kpi-card-cyan, .kpi-card-purple, .kpi-card-emerald, .kpi-card-amber, [data-testid="stMetric"])) > div[data-testid="stColumn"] {
             flex: 1 1 100% !important;
             min-width: 100% !important;
         }
