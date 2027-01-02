@@ -170,11 +170,14 @@ APP_CSS_CHAT_AGENT = """
     }
     [data-testid="stChatInput"] > div,
     [data-testid="stChatInput"] [data-baseweb="textarea"],
-    [data-testid="stChatInput"] [data-baseweb="base-input"] {
+    [data-testid="stChatInput"] [data-baseweb="base-input"],
+    [data-testid="stChatInput"] .react-aria-TextField,
+    [data-testid="stChatInput"] [data-testid="stChatInputTextArea"] {
         background: transparent !important;
         background-color: transparent !important;
-        border: none !important;
+        border: 0 none transparent !important;
         box-shadow: none !important;
+        outline: none !important;
     }
     [data-testid="stChatInput"] textarea {
         background: transparent !important;

@@ -50,8 +50,8 @@ def render_antigravity_welcome(
             text-align: center !important;
             text-shadow: none !important;
         }
-        /* Option A: Unified single-border Antigravity / Claude composer */
-        .st-key-vx_welcome_starter form[data-testid="stForm"] {
+        /* Option A: Unified single-border Antigravity / Claude composer (Streamlit renders div[data-testid="stForm"]) */
+        .st-key-vx_welcome_starter [data-testid="stForm"] {
             background: #121621 !important;
             border: 1px solid rgba(255, 255, 255, 0.11) !important;
             border-radius: 16px !important;
@@ -60,56 +60,57 @@ def render_antigravity_welcome(
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
             transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"]:hover {
+        .st-key-vx_welcome_starter [data-testid="stForm"]:hover {
             border-color: rgba(255, 255, 255, 0.19) !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"]:focus-within {
+        .st-key-vx_welcome_starter [data-testid="stForm"]:focus-within {
             border-color: rgba(59, 130, 246, 0.72) !important;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14), 0 8px 28px rgba(0, 0, 0, 0.34) !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: center !important;
             gap: 6px !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {
             flex: 1 1 auto !important;
             min-width: 0 !important;
             width: auto !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {
             flex: 0 0 40px !important;
             min-width: 40px !important;
             max-width: 40px !important;
             width: 40px !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInput"],
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInput"] > div,
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInputRootElement"],
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"],
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"]:hover,
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"]:focus-within,
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"],
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"]:hover,
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"]:focus-within,
-        .st-key-vx_welcome_starter form[data-testid="stForm"] input {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stTextInput"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stTextInput"] *,
+        .st-key-vx_welcome_starter [data-testid="stForm"] .react-aria-TextField,
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stTextInputRootElement"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stTextInputRootElement"][data-focused="true"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stTextInputRootElement"][data-hovered="true"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-baseweb="input"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-baseweb="base-input"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] input[data-testid="stTextInputField"],
+        .st-key-vx_welcome_starter [data-testid="stForm"] input {
             background: transparent !important;
             background-color: transparent !important;
-            border: none !important;
+            border: 0 none transparent !important;
+            border-width: 0 !important;
             border-color: transparent !important;
             box-shadow: none !important;
             outline: none !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] input {
+        .st-key-vx_welcome_starter [data-testid="stForm"] input {
             color: #F8FAFC !important;
             font-size: 0.95rem !important;
             height: 40px !important;
             min-height: 40px !important;
             padding: 0 42px 0 2px !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stFormSubmitButton"] > button {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stFormSubmitButton"] > button {
             width: 36px !important;
             min-width: 36px !important;
             max-width: 36px !important;
@@ -129,7 +130,7 @@ def render_antigravity_welcome(
             align-items: center !important;
             justify-content: center !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stFormSubmitButton"] > button:hover {
+        .st-key-vx_welcome_starter [data-testid="stForm"] [data-testid="stFormSubmitButton"] > button:hover {
             background: #3B82F6 !important;
             color: #FFFFFF !important;
         }

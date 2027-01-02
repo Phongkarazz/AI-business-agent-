@@ -31,7 +31,7 @@ def _read_git_head_sha() -> str:
         return "unknown"
 
 
-CACHE_BUILD_ID = "20270101_antigravity_single_screen_v244"
+CACHE_BUILD_ID = "20270101_antigravity_single_screen_v245"
 _DEPLOY_SIG = f"{CACHE_BUILD_ID}:{_read_git_head_sha()}"
 _PREV_DEPLOY_SIG = getattr(sys, "_veraxus_deploy_sig", None)
 if _PREV_DEPLOY_SIG != _DEPLOY_SIG and (_PREV_DEPLOY_SIG is not None or "unittest" not in sys.modules):
