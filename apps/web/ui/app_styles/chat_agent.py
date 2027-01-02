@@ -155,19 +155,33 @@ APP_CSS_CHAT_AGENT = """
         max-width: 960px !important;
         width: 100% !important;
         margin: 0 auto !important;
-        border-radius: 14px !important;
-        background: #11141C !important;
-        border: 1px solid var(--vx-border-strong, rgba(255, 255, 255, 0.16)) !important;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+        border-radius: 16px !important;
+        background: #121621 !important;
+        border: 1px solid rgba(255, 255, 255, 0.11) !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+    }
+    [data-testid="stChatInput"]:hover {
+        border-color: rgba(255, 255, 255, 0.19) !important;
     }
     [data-testid="stChatInput"]:focus-within {
-        border-color: #3B82F6 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.24), 0 8px 28px rgba(0, 0, 0, 0.4) !important;
+        border-color: rgba(59, 130, 246, 0.72) !important;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14), 0 8px 28px rgba(0, 0, 0, 0.34) !important;
+    }
+    [data-testid="stChatInput"] > div,
+    [data-testid="stChatInput"] [data-baseweb="textarea"],
+    [data-testid="stChatInput"] [data-baseweb="base-input"] {
+        background: transparent !important;
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
     }
     [data-testid="stChatInput"] textarea {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
         color: #F8FAFC !important;
-        font-size: 0.96rem !important;
+        font-size: 0.95rem !important;
         line-height: 1.45 !important;
     }
     /* Prevent follow-up buttons from cramming text */

@@ -90,15 +90,7 @@ APP_CSS_PART_2 = """        line-height: 1.5;
         line-height: 1.35;
     }
 
-    /* Welcome Starter Search Form (scoped to Welcome container, never global forms) */
-    .st-key-vx_welcome_starter form[data-testid="stForm"] {
-        border: none !important;
-        padding: 0 !important;
-        background: transparent !important;
-        margin: 16px auto 20px auto !important;
-        max-width: 880px !important;
-        width: 100% !important;
-    }
+    /* Welcome Starter Search Form (Option A single-border composer lives in welcome_view.py) */
     form[data-testid="stForm"] {
         border: none !important;
         padding: 0 !important;
@@ -108,51 +100,15 @@ APP_CSS_PART_2 = """        line-height: 1.5;
     form[data-testid="stForm"] div[data-testid="stTextInput"] {
         margin-bottom: 0 !important;
     }
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="input"],
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="base-input"] {
-        border-radius: 12px !important;
-        background-color: #11141C !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-    }
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="input"]:hover,
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="base-input"]:hover {
-        border-color: rgba(255, 255, 255, 0.22) !important;
-    }
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
-    form[data-testid="stForm"] div[data-testid="stTextInput"] div[data-baseweb="base-input"]:focus-within {
-        border-color: #3B82F6 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
-    }
     form[data-testid="stForm"] div[data-testid="stTextInput"] input {
-        height: 48px !important;
-        min-height: 48px !important;
-        border-radius: 12px !important;
+        height: 44px !important;
+        min-height: 44px !important;
         background-color: transparent !important;
         border: none !important;
-        font-size: 0.98rem !important;
-        padding: 0 18px !important;
+        font-size: 0.96rem !important;
+        padding: 0 42px 0 4px !important;
         color: #F8FAFC !important;
         box-shadow: none !important;
-    }
-    form[data-testid="stForm"] .stButton > button {
-        height: 48px !important;
-        min-height: 48px !important;
-        border-radius: 12px !important;
-        font-size: 0.92rem !important;
-        font-weight: 600 !important;
-        background: #2563EB !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        color: #FFFFFF !important;
-        box-shadow: none !important;
-        transition: background-color 0.15s ease !important;
-    }
-    form[data-testid="stForm"] .stButton > button:hover {
-        background: #3B82F6 !important;
-        color: #FFFFFF !important;
-        box-shadow: none !important;
-        transform: none !important;
     }
     /* Ẩn dòng chữ watermark submit instructions của Streamlit để thanh search đạt độ tinh gọn tuyệt đối */
     div[data-testid="InputInstructions"],

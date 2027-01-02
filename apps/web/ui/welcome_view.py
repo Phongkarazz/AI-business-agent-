@@ -50,29 +50,88 @@ def render_antigravity_welcome(
             text-align: center !important;
             text-shadow: none !important;
         }
+        /* Option A: Unified single-border Antigravity / Claude composer */
         .st-key-vx_welcome_starter form[data-testid="stForm"] {
-            background: #11151E !important;
-            border: 1px solid rgba(255, 255, 255, 0.10) !important;
+            background: #121621 !important;
+            border: 1px solid rgba(255, 255, 255, 0.11) !important;
             border-radius: 16px !important;
-            padding: 10px 12px !important;
+            padding: 6px 8px 6px 14px !important;
             margin: 0 auto 20px auto !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28) !important;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"]:hover {
+            border-color: rgba(255, 255, 255, 0.19) !important;
         }
         .st-key-vx_welcome_starter form[data-testid="stForm"]:focus-within {
-            border-color: rgba(59, 130, 246, 0.65) !important;
+            border-color: rgba(59, 130, 246, 0.72) !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14), 0 8px 28px rgba(0, 0, 0, 0.34) !important;
         }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 6px !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            width: auto !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {
+            flex: 0 0 40px !important;
+            min-width: 40px !important;
+            max-width: 40px !important;
+            width: 40px !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInput"],
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInput"] > div,
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInputRootElement"],
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"],
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"]:hover,
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="input"]:focus-within,
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"],
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"]:hover,
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-baseweb="base-input"]:focus-within,
         .st-key-vx_welcome_starter form[data-testid="stForm"] input {
             background: transparent !important;
+            background-color: transparent !important;
             border: none !important;
+            border-color: transparent !important;
             box-shadow: none !important;
+            outline: none !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] input {
             color: #F8FAFC !important;
             font-size: 0.95rem !important;
-            padding: 6px 2px !important;
+            height: 40px !important;
+            min-height: 40px !important;
+            padding: 0 42px 0 2px !important;
         }
-        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stTextInputRootElement"] {
-            background: transparent !important;
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stFormSubmitButton"] > button {
+            width: 36px !important;
+            min-width: 36px !important;
+            max-width: 36px !important;
+            height: 36px !important;
+            min-height: 36px !important;
+            padding: 0 !important;
+            margin-left: auto !important;
+            border-radius: 10px !important;
+            background: #2563EB !important;
             border: none !important;
+            color: #FFFFFF !important;
+            font-size: 1.05rem !important;
+            font-weight: 700 !important;
+            line-height: 1 !important;
             box-shadow: none !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .st-key-vx_welcome_starter form[data-testid="stForm"] [data-testid="stFormSubmitButton"] > button:hover {
+            background: #3B82F6 !important;
+            color: #FFFFFF !important;
         }
         @media (min-width: 769px) {
             .st-key-vx_welcome_starter .stTabs [data-baseweb="tab-list"] {
@@ -112,9 +171,9 @@ def render_antigravity_welcome(
     st.markdown(f'<div class="vx-ag-hero"><h1 class="hero-title">{heading}</h1></div>', unsafe_allow_html=True)
 
     placeholder = "Ask about your data..." if is_en else "Hỏi về dữ liệu của bạn..."
-    submit_lbl = "Send" if is_en else "Gửi"
+    submit_help = "Send" if is_en else "Gửi câu hỏi"
     with st.form(key="center_hero_search_form", clear_on_submit=True, border=True):
-        c_in, c_btn = st.columns([0.84, 0.16], gap="small", vertical_alignment="center")
+        c_in, c_btn = st.columns([0.92, 0.08], gap="small", vertical_alignment="center")
         with c_in:
             hero_query = st.text_input(
                 "Search",
@@ -123,7 +182,12 @@ def render_antigravity_welcome(
                 key="hero_search_input",
             )
         with c_btn:
-            hero_submit = st.form_submit_button(submit_lbl, type="primary", use_container_width=True)
+            hero_submit = st.form_submit_button(
+                "↑",
+                type="primary",
+                help=submit_help,
+                use_container_width=False,
+            )
         if hero_submit and hero_query.strip():
             st.session_state["pending_prompt"] = hero_query.strip()
             st.rerun()
