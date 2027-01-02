@@ -192,6 +192,22 @@ APP_CSS_RESPONSIVE = """
             flex: 1 1 100% !important;
             min-width: 100% !important;
         }
+        /* Keep Welcome Option A single-border composer on 1 horizontal row on mobile */
+        [data-testid="stMain"] .st-key-vx_welcome_starter [data-testid="stForm"] div[data-testid="stHorizontalBlock"] {
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+        }
+        [data-testid="stMain"] .st-key-vx_welcome_starter [data-testid="stForm"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            width: auto !important;
+        }
+        [data-testid="stMain"] .st-key-vx_welcome_starter [data-testid="stForm"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-child {
+            flex: 0 0 44px !important;
+            min-width: 44px !important;
+            max-width: 44px !important;
+            width: 44px !important;
+        }
 
         /* Accessible touch targets (>= 44px) and wrap-safe labels across all main controls */
         section[data-testid="stMain"] .stButton > button,
